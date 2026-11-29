@@ -18,6 +18,7 @@ import {
   getQuickNoteTagsForProfile,
   isQuickNoteTagSelected,
   toggleQuickNoteTag,
+  OMRON_HEM7183_VITALS_TAGS,
 } from '@/lib/config';
 import { ALL_SLOTS } from './vitalsAnalyticsTypes';
 
@@ -263,10 +264,10 @@ export function VitalsEditEntryModal({
 
           <div>
             <label className="block text-sm sm:text-base font-extrabold text-text-body mb-1.5">
-              Ghi chú triệu chứng nhanh
+              Cảnh báo máy đo Omron HEM-7183T1 &amp; Ghi chú nhanh
             </label>
             <div className="flex flex-wrap gap-2 mb-2">
-              {quickTags.map((tag) => {
+              {[...OMRON_HEM7183_VITALS_TAGS, ...quickTags].map((tag) => {
                 const selected = isQuickNoteTagSelected(editNote, tag.value);
                 return (
                   <button

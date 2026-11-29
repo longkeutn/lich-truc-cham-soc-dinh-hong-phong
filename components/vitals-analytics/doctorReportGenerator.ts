@@ -45,6 +45,9 @@ interface LifestyleTriggerCounts {
   goutFlareCount: number;
   ibsPainCount: number;
   gallbladderPainCount: number;
+  irregularHeartbeatCount: number;
+  movementErrorCount: number;
+  cuffErrorCount: number;
 }
 
 function summarizeLifestyleTriggers(entries: VitalsLogEntry[]): LifestyleTriggerCounts {
@@ -55,6 +58,9 @@ function summarizeLifestyleTriggers(entries: VitalsLogEntry[]): LifestyleTrigger
     goutFlareCount: 0,
     ibsPainCount: 0,
     gallbladderPainCount: 0,
+    irregularHeartbeatCount: 0,
+    movementErrorCount: 0,
+    cuffErrorCount: 0,
   };
   for (const e of entries) {
     const n = (e.note || '').toLowerCase();
@@ -65,6 +71,9 @@ function summarizeLifestyleTriggers(entries: VitalsLogEntry[]): LifestyleTrigger
     if (n.includes('gout') || n.includes('sưng khớp')) counts.goutFlareCount += 1;
     if (n.includes('ibs') || n.includes('đau bụng') || n.includes('rối loạn')) counts.ibsPainCount += 1;
     if (n.includes('hạ sườn phải') || n.includes('túi mật')) counts.gallbladderPainCount += 1;
+    if (n.includes('nhịp tim không đều') || n.includes('loạn nhịp') || n.includes('máy báo nhịp tim')) counts.irregularHeartbeatCount += 1;
+    if (n.includes('cử động khi đo') || n.includes('cử động người')) counts.movementErrorCount += 1;
+    if (n.includes('vòng bít lỏng') || n.includes('vòng bít chưa đúng')) counts.cuffErrorCount += 1;
   }
   return counts;
 }
@@ -236,12 +245,24 @@ export function buildDoctorSummaryText(params: DoctorReportParams): string {
     }
   }
 
+  const triggers = summarizeLifestyleTriggers(periodEntries);
+
   lines.push('--------------------');
   lines.push('2️⃣ NHỊP TIM (MẠCH) & DIỄN BIẾN 4 BUỔI TRONG NGÀY:');
   if (summaryStats.avgPulse !== null) {
     lines.push(
       `• Nhịp tim TB: ${summaryStats.avgPulse} bpm (Thấp-Cao nhất: ${summaryStats.minPulse}-${summaryStats.maxPulse} bpm)`
     );
+    if (triggers.irregularHeartbeatCount > 0) {
+      lines.push(
+        `  🚨 CẢNH BÁO MÁY OMRON: Có ${triggers.irregularHeartbeatCount} lần máy báo "Nhịp tim không đều" (>25%) - Đề xuất Bác sĩ xem xét đo điện tâm đồ (ECG / Holter 24h) để tầm soát ngoại tâm thu hoặc rung nhĩ.`
+      );
+    }
+    if (triggers.movementErrorCount > 0) {
+      lines.push(
+        `  ⚠️ Có ${triggers.movementErrorCount} lần máy báo cử động người khi đo (có thể làm sai số nhịp tim và huyết áp).`
+      );
+    }
     if (summaryStats.slowPulseCount > 0) {
       lines.push(
         `  ⚠️ Lưu ý: Có ${summaryStats.slowPulseCount} lần đo nhịp tim dưới 60 bpm${
@@ -317,18 +338,21 @@ export function buildDoctorSummaryText(params: DoctorReportParams): string {
     }
   }
 
-  const triggers = summarizeLifestyleTriggers(periodEntries);
   const hasTriggers =
     triggers.alcoholCount > 0 ||
     triggers.smokingCount > 0 ||
     triggers.sportCount > 0 ||
     triggers.goutFlareCount > 0 ||
     triggers.ibsPainCount > 0 ||
-    triggers.gallbladderPainCount > 0;
+    triggers.gallbladderPainCount > 0 ||
+    triggers.irregularHeartbeatCount > 0 ||
+    triggers.movementErrorCount > 0;
 
   if (hasTriggers) {
     lines.push('--------------------');
-    lines.push('4️⃣ TẦN SUẤT SINH HOẠT & TRIỆU CHỨNG GHI NHẬN TRONG KỲ:');
+    lines.push('4️⃣ TẦN SUẤT SINH HOẠT & CẢNH BÁO GHI NHẬN TRONG KỲ:');
+    if (triggers.irregularHeartbeatCount > 0) lines.push(`• Máy Omron báo nhịp tim không đều: ${triggers.irregularHeartbeatCount} lần`);
+    if (triggers.movementErrorCount > 0) lines.push(`• Máy Omron báo cử động người khi đo: ${triggers.movementErrorCount} lần`);
     if (triggers.sportCount > 0) lines.push(`• Tập thể thao (Tennis / Đạp xe): ${triggers.sportCount} lần`);
     if (triggers.alcoholCount > 0) lines.push(`• Có uống rượu/bia: ${triggers.alcoholCount} lần`);
     if (triggers.smokingCount > 0) lines.push(`• Có hút thuốc lá: ${triggers.smokingCount} lần`);
@@ -567,10 +591,24 @@ export function openPrintDoctorReportWindow(
     }
   </div>
   ${
-    summaryStats.slowPulseCount > 0 || summaryStats.warningCount > 0 || summaryStats.criticalCount > 0 || notedEntries.length > 0
+    summaryStats.slowPulseCount > 0 ||
+    summaryStats.warningCount > 0 ||
+    summaryStats.criticalCount > 0 ||
+    triggers.irregularHeartbeatCount > 0 ||
+    notedEntries.length > 0
       ? `<div class="alert-box">
           <strong>⚠️ Điểm lưu ý lâm sàng cần xin ý kiến Bác sĩ:</strong>
           <ul style="margin:4px 0 0 18px;padding:0;">
+            ${
+              triggers.irregularHeartbeatCount > 0
+                ? `<li style="color:#b91c1c;"><strong>🚨 Cảnh báo Nhịp tim không đều (Máy Omron):</strong> Ghi nhận <strong>${triggers.irregularHeartbeatCount}/${summaryStats.periodReadingsCount} lần đo</strong> máy báo biểu tượng loạn nhịp (&gt; 25%) - Đề xuất Bác sĩ cho đo điện tâm đồ (ECG / Holter 24h) tầm soát rung nhĩ hoặc ngoại tâm thu.</li>`
+                : ''
+            }
+            ${
+              triggers.movementErrorCount > 0
+                ? `<li><strong>Cử động người khi đo:</strong> Ghi nhận <strong>${triggers.movementErrorCount} lần</strong> máy báo cử động (có thể gây nhiễu chỉ số HA và nhịp tim).</li>`
+                : ''
+            }
             ${
               summaryStats.slowPulseCount > 0
                 ? `<li><strong>Nhịp tim chậm (&lt; 60 lần/phút):</strong> Ghi nhận <strong>${summaryStats.slowPulseCount}/${summaryStats.periodReadingsCount} lần đo</strong> có mạch &lt; 60 l/p${

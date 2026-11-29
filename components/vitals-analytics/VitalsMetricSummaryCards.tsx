@@ -295,6 +295,9 @@ export function VitalsMetricSummaryCards({
             <div>
               ⚠️ <strong>Tác hại nếu bất thường:</strong> Nếu lúc nghỉ &ge; 100 nhịp/phút kéo dài khiến tim nhanh mệt (hay gặp sau uống rượu bia, hút thuốc hoặc mất nước sau Tennis). Nếu &lt; 50 nhịp/phút kèm choáng váng cần báo Bác sĩ.
             </div>
+            <div>
+              🫀 <strong>Cảnh báo máy Omron HEM-7183T1:</strong> Nếu màn hình hiện biểu tượng trái tim có 2 vòng sóng ((♥)), máy phát hiện nhịp tim lệch &gt; 25% (nghi ngờ ngoại tâm thu hoặc rung nhĩ). Hãy nghỉ tĩnh 3-5 phút đo lại; nếu lặp lại nhiều lần cần đo điện tâm đồ (ECG/Holter 24h).
+            </div>
           </div>
         )}
       </div>

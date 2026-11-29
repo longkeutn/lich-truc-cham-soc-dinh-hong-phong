@@ -119,7 +119,7 @@ export default function ClinicalMedicalGuidePanel({
               • <strong>Độ ổn định HA (Đều khi &lt;±10 mmHg):</strong> Huyết áp nhảy lên xuống thất thường (&ge;±15 mmHg giữa Sáng và Tối) nguy hiểm không kém huyết áp cao. Cần uống thuốc đúng khung giờ cố định.
             </p>
             <p className="text-slate-700 bg-violet-50/70 p-2 rounded-lg border border-violet-100">
-              • <strong>Nhịp tim / Mạch (BPM):</strong> Nếu <strong>&lt;55-60 bpm</strong> có thể do thuốc làm chậm nhịp (cần hỏi Bác sĩ nếu kèm chóng mặt). Nếu <strong>&ge;100 bpm lúc nghỉ</strong> hoặc loạn nhịp không đều thì dễ báo hiệu {subjectLabel} đang sốt, đau hoặc mất nước.
+              • <strong>Nhịp tim / Mạch (BPM) &amp; Cảnh báo máy Omron:</strong> Mạch an toàn 60-90 bpm (lý tưởng 60-79). Nếu máy đo Omron hiện <strong>biểu tượng trái tim có 2 vòng sóng ((♥))</strong>: máy phát hiện nhịp tim không đều (&gt;25%), cần nghỉ tĩnh 3-5 phút đo lại; nếu lặp lại nhiều lần cần đo điện tâm đồ (ECG) để tầm soát rung nhĩ hoặc ngoại tâm thu. Nếu mạch lúc nghỉ &ge;100 bpm hoặc &lt;55 bpm kèm mệt lả: cần báo Bác sĩ.
             </p>
           </div>
         </div>

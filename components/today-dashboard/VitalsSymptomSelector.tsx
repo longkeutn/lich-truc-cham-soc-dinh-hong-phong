@@ -7,6 +7,7 @@ import {
   getQuickNoteTagsForProfile,
   isQuickNoteTagSelected,
   toggleQuickNoteTag,
+  OMRON_HEM7183_VITALS_TAGS,
   type VitalsQuickNoteTag,
 } from '@/lib/config';
 import { CRANIOPLASTY_FLAP_TAGS } from '@/lib/adaptiveProfileConfig';
@@ -56,9 +57,11 @@ export function VitalsSymptomSelector({
     );
   };
 
-  const allDisplayedTags = isPostStroke
-    ? [...CRANIOPLASTY_FLAP_TAGS, ...quickNoteTags]
-    : quickNoteTags;
+  const allDisplayedTags = [
+    ...OMRON_HEM7183_VITALS_TAGS,
+    ...(isPostStroke ? CRANIOPLASTY_FLAP_TAGS : []),
+    ...quickNoteTags,
+  ];
 
   const activeTipTags = allDisplayedTags.filter(
     (t, index, arr) =>
@@ -67,9 +70,100 @@ export function VitalsSymptomSelector({
       arr.findIndex((x) => x.value === t.value) === index
   );
   const [showWhyTags, setShowWhyTags] = React.useState(false);
+  const [showOmronGuide, setShowOmronGuide] = React.useState(false);
 
   return (
     <div className="rounded-2xl bg-slate-50/80 border border-slate-200/90 p-3 space-y-2.5">
+      {/* 1. KHỐI CẢNH BÁO TỪ MÁY ĐO OMRON HEM-7183T1 */}
+      <div className="space-y-2 pb-2.5 border-b border-slate-200/80">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-xs sm:text-sm font-extrabold text-teal-950">
+              🫀 Cảnh báo từ máy đo Omron HEM-7183T1 (chạm 1 lần nếu máy hiện biểu tượng):
+            </span>
+            <button
+              type="button"
+              onClick={() => setShowOmronGuide((v) => !v)}
+              aria-expanded={showOmronGuide}
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-xs font-extrabold cursor-pointer transition ${
+                showOmronGuide
+                  ? 'bg-teal-700 text-white border-teal-800'
+                  : 'bg-white hover:bg-teal-50 text-teal-900 border-teal-300'
+              }`}
+            >
+              <span>{showOmronGuide ? 'Thu gọn chỉ dẫn ▴' : 'ℹ️ Chỉ dẫn biểu tượng Omron ▾'}</span>
+            </button>
+          </div>
+        </div>
+
+        {showOmronGuide && (
+          <div className="p-3.5 rounded-xl bg-white border-2 border-teal-300 text-xs sm:text-sm text-slate-700 space-y-2.5 leading-relaxed shadow-xs">
+            <div className="font-black text-teal-950 flex items-center gap-1.5">
+              <span>📖 Hướng dẫn nhận diện &amp; xử trí các biểu tượng cảnh báo máy Omron HEM-7183T1:</span>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+              <div className="p-2.5 rounded-lg bg-amber-50/80 border border-amber-300 text-amber-950 space-y-1">
+                <div className="font-extrabold flex items-center gap-1 text-amber-900">
+                  <span>💓 1. Biểu tượng Nhịp tim không đều:</span>
+                </div>
+                <p>
+                  <strong>Hình dạng:</strong> Trái tim có 2 vòng sóng xung quanh.
+                </p>
+                <p>
+                  <strong>Ý nghĩa:</strong> Xuất hiện khi máy phát hiện nhịp tim lệch &gt; 25% so với mức trung bình từ 2 lần trở lên trong lúc đo. Là dấu hiệu sàng lọc sớm ngoại tâm thu hoặc rung nhĩ (AFib).
+                </p>
+                <p className="text-rose-900 font-bold">
+                  <strong>Xử trí:</strong> Ngồi nghỉ tĩnh 3-5 phút, không nói chuyện, quấn lại vòng bít ngang tim và đo lại. Nếu lặp lại liên tiếp nhiều lần cần đưa đi khám Bác sĩ Tim mạch để đo điện tâm đồ (ECG/Holter 24h).
+                </p>
+              </div>
+
+              <div className="p-2.5 rounded-lg bg-amber-50/80 border border-amber-300 text-amber-950 space-y-1">
+                <div className="font-extrabold flex items-center gap-1 text-amber-900">
+                  <span>🏃 2. Biểu tượng Cử động người khi đo:</span>
+                </div>
+                <p>
+                  <strong>Hình dạng:</strong> Biểu tượng hình người đang di chuyển/vận động.
+                </p>
+                <p>
+                  <strong>Ý nghĩa:</strong> Người đo cử động, rung lắc tay hoặc nói chuyện khiến cảm biến đo bị nhiễu sóng xung động mạch (rất dễ kích hoạt nhịp tim không đều giả).
+                </p>
+                <p className="text-amber-900 font-bold">
+                  <strong>Xử trí:</strong> Ngồi tựa lưng, chân chạm đất, thả lỏng cánh tay ngang tim, giữ yên lặng hoàn toàn và bấm đo lại.
+                </p>
+              </div>
+
+              <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-300 text-slate-800 space-y-1">
+                <div className="font-extrabold flex items-center gap-1 text-teal-950">
+                  <span>🔄 3. Biểu tượng Vòng bít &amp; Chữ OK:</span>
+                </div>
+                <p>
+                  <strong>Vòng bít quấn đúng (Chữ OK):</strong> Vòng bít đã được quấn đủ chặt và đúng vị trí bắp tay.
+                </p>
+                <p>
+                  <strong>Vòng bít quấn lỏng/sai:</strong> Không hiện chữ OK hoặc báo lỏng. Cần quấn lại mép dưới cách nếp gấp khuỷu tay 1-2 cm, ôm khít bắp tay (chèn vừa 1 ngón tay).
+                </p>
+              </div>
+
+              <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-300 text-slate-800 space-y-1">
+                <div className="font-extrabold flex items-center gap-1 text-teal-950">
+                  <span>🔋 4. Chỉ báo Pin yếu &amp; Huyết áp cao:</span>
+                </div>
+                <p>
+                  <strong>Tăng huyết áp tại nhà:</strong> Biểu tượng hoặc số nhấp nháy khi Tâm thu &ge; 135 mmHg hoặc Tâm trương &ge; 85 mmHg.
+                </p>
+                <p>
+                  <strong>Biểu tượng Pin nhấp nháy:</strong> Pin yếu làm áp lực bơm không đều. Nên thay mới đồng bộ cả 4 viên pin AA 1.5V (dữ liệu bộ nhớ máy không bị mất).
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        <div className="flex flex-wrap gap-2">
+          {OMRON_HEM7183_VITALS_TAGS.map(renderTagButton)}
+        </div>
+      </div>
       {isPostStroke && (
         <div className="space-y-2 pb-2.5 border-b border-slate-200/80">
           <div className="text-xs sm:text-sm font-extrabold text-teal-950">

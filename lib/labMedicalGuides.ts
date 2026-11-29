@@ -30,13 +30,13 @@ const LAB_MEDICAL_GUIDES: Record<string, LabMedicalGuide> = {
       'Mục tiêu an toàn: 70-80 mmHg (dưới 90 mmHg). Trời rét buổi sáng sớm ở Thái Nguyên dễ làm co mạch tăng số dưới - cần mặc ấm trước khi ra sân Tennis hoặc đạp xe.',
   },
   pulse: {
-    title: 'Nhịp tim / Mạch (BPM)',
+    title: 'Nhịp tim / Mạch (BPM) & Cảnh báo máy Omron HEM-7183T1',
     whatItIs:
-      'Số lần tim đập trong 1 phút. Người chơi thể thao đều như Tennis, đạp xe thường có nhịp tim lúc nghỉ khá tốt và khỏe.',
+      'Số lần tim đập trong 1 phút. Trên máy đo huyết áp bắp tay Omron HEM-7183T1, nhịp tim hiển thị ở dòng thứ 3 (PULSE) kèm biểu tượng trái tim nhấp nháy theo từng nhịp bắt mạch.',
     harmWarning:
-      'Nếu lúc nghỉ kéo dài >= 100 lần/phút hoặc loạn nhịp (lúc nhanh lúc bỏ nhịp): tim phải làm việc quá sức, dễ hồi hộp, đau tức ngực (thường tăng sau uống rượu bia, hút thuốc hoặc thiếu nước). Nếu < 50 lần/phút kèm choáng váng cần kiểm tra bác sĩ.',
+      'CẢNH BÁO NHỊP TIM TRÊN MÁY OMRON: (1) Biểu tượng nhịp tim không đều ((♥)): Xuất hiện khi máy phát hiện nhịp tim chênh lệch > 25% so với mức trung bình từ 2 lần trở lên trong lúc đo. Đây là dấu hiệu cảnh báo sớm của ngoại tâm thu hoặc rung nhĩ (AFib - nguy cơ hình thành cục máu đông gây đột quỵ nhồi máu não); (2) Nếu mạch lúc nghỉ kéo dài >= 100 lần/phút (nhanh) hoặc < 50 lần/phút (quá chậm kèm choáng): tim làm việc quá sức hoặc do tác dụng phụ của thuốc huyết áp/tim mạch; (3) Biểu tượng người cử động: báo hiệu rung tay, cử động hoặc nói chuyện làm kết quả đo và nhịp tim bị sai lệch.',
     safeTargetAndTips:
-      'Tốt nhất lúc nghỉ: 60-79 lần/phút (bình thường 60-90). Nếu đang chơi Tennis thấy nhịp tim đập dồn dập kèm tức ngực, khó thở, chóng mặt phải dừng tập ngồi nghỉ ngay.',
+      'Mục tiêu lúc nghỉ: 60-79 nhịp/phút (an toàn 60-90). XỬ TRÍ KHI MÁY BÁO NHỊP TIM KHÔNG ĐỀU: Cho người bệnh ngồi nghỉ tĩnh 3-5 phút, thở đều, quấn lại vòng bít ngang tim và bấm đo lại lần 2. Nếu máy đo lại nhiều lần vẫn báo hoặc xuất hiện liên tục nhiều ngày: cần đưa Bố/Mẹ đi khám Bác sĩ Tim mạch để đo điện tâm đồ (ECG / Holter 24h) tầm soát rối loạn nhịp tim.',
   },
 
   // ===== BỘ MỠ MÁU =====
