@@ -266,7 +266,7 @@ export function VitalsEditEntryModal({
             <label className="block text-sm sm:text-base font-extrabold text-text-body mb-1.5">
               Cảnh báo máy đo Omron HEM-7183T1 &amp; Ghi chú nhanh
             </label>
-            <div className="flex flex-wrap gap-2 mb-2">
+            <div className="flex flex-wrap gap-1.5 mb-2">
               {[...OMRON_HEM7183_VITALS_TAGS, ...quickTags].map((tag) => {
                 const selected = isQuickNoteTagSelected(editNote, tag.value);
                 return (
@@ -274,12 +274,13 @@ export function VitalsEditEntryModal({
                     key={tag.id}
                     type="button"
                     onClick={() => setEditNote(toggleQuickNoteTag(editNote, tag.value))}
-                    className={`min-h-[48px] min-w-[48px] px-3 py-2 rounded-xl text-sm font-bold border transition cursor-pointer ${
+                    className={`min-h-[40px] px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold border transition cursor-pointer ${
                       selected
                         ? 'bg-teal-100 text-medical-dark border-teal-400 font-extrabold'
                         : 'bg-slate-50 text-text-body border-border-card hover:bg-slate-100'
                     }`}
                   >
+                    {selected && <span className="mr-1 text-[11px]">✓</span>}
                     {tag.label}
                   </button>
                 );
