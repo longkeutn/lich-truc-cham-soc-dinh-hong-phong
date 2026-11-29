@@ -264,10 +264,13 @@ export function VitalsEditEntryModal({
 
           <div>
             <label className="block text-sm sm:text-base font-extrabold text-text-body mb-1.5">
-              Cảnh báo máy đo Omron HEM-7183T1 &amp; Ghi chú nhanh
+              Ghi chú tình trạng &amp; Cảnh báo Omron
             </label>
             <div className="flex flex-wrap gap-1.5 mb-2">
-              {[...OMRON_HEM7183_VITALS_TAGS, ...quickTags].map((tag) => {
+              {(profileType === 'pediatric'
+                ? quickTags
+                : [quickTags[0], ...OMRON_HEM7183_VITALS_TAGS, ...quickTags.slice(1)].filter(Boolean)
+              ).map((tag) => {
                 const selected = isQuickNoteTagSelected(editNote, tag.value);
                 return (
                   <button

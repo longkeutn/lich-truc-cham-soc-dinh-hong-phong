@@ -1580,7 +1580,7 @@ export interface VitalsQuickNoteTag {
 }
 
 // =============================================
-// THẺ CHỌN NHANH CẢNH BÁO MÁY ĐO OMRON HEM-7183T1 (NHỊP TIM, CỬ ĐỘNG, VÒNG BÍT)
+// THẺ CHỌN NHANH CẢNH BÁO BẤT THƯỜNG NHỊP TIM MÁY ĐO OMRON HEM-7183T1
 // =============================================
 
 export const OMRON_HEM7183_VITALS_TAGS: VitalsQuickNoteTag[] = [
@@ -1590,45 +1590,7 @@ export const OMRON_HEM7183_VITALS_TAGS: VitalsQuickNoteTag[] = [
     label: '💓 Nhịp tim không đều',
     tone: 'warn',
     clinicalTip:
-      'Biểu tượng hình trái tim có sóng xuất hiện khi máy phát hiện nhịp tim chênh lệch hơn 25% so với mức trung bình từ 2 lần trở lên trong lúc đo. XỬ TRÍ CHUẨN Y KHOA: (1) Ngồi nghỉ tĩnh 3-5 phút, không nói chuyện, kiểm tra vòng bít quấn vừa khít ngang tim rồi bấm đo lại lần 2; (2) Nếu máy hiện kèm biểu tượng cử động người thì có thể do rung tay hoặc nói chuyện gây nhiễu; (3) Nếu đo lại 2-3 lần vẫn hiện hoặc xuất hiện nhiều ngày liên tiếp, cần đưa Bố/Mẹ đi khám Bác sĩ chuyên khoa Tim mạch để đo điện tâm đồ (ECG/Holter 24h) nhằm tầm soát ngoại tâm thu hoặc rung nhĩ (nguy cơ cục máu đông gây đột quỵ).',
-  },
-  {
-    id: 'omron_movement',
-    value: 'Máy báo cử động khi đo (Omron)',
-    label: '🏃 Cử động khi đo',
-    tone: 'warn',
-    clinicalTip:
-      'Biểu tượng hình người cử động cho biết người đo bị rung lắc tay, cử động cơ thể hoặc nói chuyện trong lúc đo, làm sai lệch kết quả huyết áp và dễ gây cảnh báo nhịp tim không đều giả. XỬ TRÍ: Thả lỏng toàn thân, ngồi tựa lưng thẳng, bàn chân chạm đất, tay đặt ngang tim và giữ yên tĩnh hoàn toàn trong suốt quá trình đo rồi bấm đo lại.',
-  },
-  {
-    id: 'omron_cuff',
-    value: 'Máy báo quấn vòng bít lỏng (Omron)',
-    label: '🔄 Vòng bít lỏng/sai',
-    tone: 'warn',
-    clinicalTip:
-      'Máy không hiện biểu tượng OK hoặc báo vòng bít chưa chuẩn. XỬ TRÍ: Quấn lại vòng bít sao cho mép dưới cách nếp gấp khuỷu tay 1-2 cm, ôm vừa khít bắp tay (chèn vừa 1 ngón tay), ống dẫn khí nằm chính giữa mặt trong cánh tay rồi bấm đo lại.',
-  },
-  {
-    id: 'omron_pulse_fast',
-    value: 'Mạch nhanh lúc nghỉ (>= 100 bpm)',
-    label: '⚡ Mạch nhanh (≥100)',
-    tone: 'warn',
-    clinicalTip:
-      'Nhịp tim lúc nghỉ >= 100 lần/phút. Cần kiểm tra xem có vừa vận động, uống trà/cà phê/rượu bia, lo âu, sốt, mất nước hoặc tác dụng phụ của thuốc không. Ngồi nghỉ tĩnh 15 phút, uống nước ấm và đo kiểm tra lại.',
-  },
-  {
-    id: 'omron_pulse_slow',
-    value: 'Mạch chậm lúc nghỉ (< 60 bpm)',
-    label: '🐢 Mạch chậm (<60)',
-    tone: 'warn',
-    clinicalTip:
-      'Nhịp tim lúc nghỉ < 60 lần/phút (đặc biệt nếu < 50 bpm hoặc kèm hoa mắt, mệt lả). Cần đối chiếu với đơn thuốc tim mạch/huyết áp (như nhóm chẹn beta) và báo Bác sĩ để chỉnh liều nếu có triệu chứng.',
-  },
-  {
-    id: 'omron_fine',
-    value: 'Nhịp tim đều, máy không báo lỗi',
-    label: '✅ Nhịp tim đều, máy OK',
-    tone: 'good',
+      'Biểu tượng trái tim có sóng ((♥)) trên máy Omron HEM-7183T1 xuất hiện khi nhịp tim chênh lệch > 25% so với mức trung bình từ 2 lần trở lên. XỬ TRÍ: (1) Nghỉ tĩnh 3-5 phút, không cử động hay nói chuyện, kiểm tra vòng bít quấn vừa khít ngang tim rồi đo lại; (2) Nếu máy báo kèm biểu tượng cử động người thì có thể do rung tay gây nhiễu; (3) Nếu đo lại nhiều lần vẫn hiện hoặc lặp lại nhiều ngày, cần đưa Bố/Mẹ đi khám Tim mạch đo điện tâm đồ (ECG/Holter 24h) để tầm soát ngoại tâm thu hoặc rung nhĩ.',
   },
 ];
 
