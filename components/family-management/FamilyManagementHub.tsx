@@ -414,6 +414,7 @@ export function FamilyManagementHub({
         <FamilySupportView
           shifts={shifts}
           members={members}
+          profileType={activeProfile?.profileType}
           isAdmin={isAdmin}
           todayStr={todayStr}
           onSaveShift={onSaveShift}

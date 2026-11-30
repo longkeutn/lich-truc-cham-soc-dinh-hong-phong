@@ -1,10 +1,12 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import type { FamilyMember, ShiftRecord } from '@/lib/types';
+import type { FamilyMember, HealthProfileType, ShiftRecord } from '@/lib/types';
 import { getVietnamDateStr } from '@/lib/config';
 import ShiftHistoryView from '@/components/ShiftHistoryView';
+import RecoveryStoryTimeline from './RecoveryStoryTimeline';
 import {
+  BookOpen,
   Calendar,
   ChevronLeft,
   ChevronRight,
@@ -27,6 +29,7 @@ import {
 export interface FamilySupportViewProps {
   shifts: ShiftRecord[];
   members: FamilyMember[];
+  profileType?: HealthProfileType;
   currentMember?: FamilyMember | null;
   isAdmin?: boolean;
   todayStr?: string;
@@ -37,11 +40,13 @@ export interface FamilySupportViewProps {
 export default function FamilyCaregiverSchedule({
   shifts,
   members,
+  profileType,
   currentMember,
   todayStr: todayStrProp,
   onSaveShift,
   onOpenMembers,
 }: FamilySupportViewProps) {
+  const showRecoveryStory = !profileType || profileType === 'post_stroke_cranioplasty';
   const [subTab, setSubTab] = useState<'schedule' | 'history'>('schedule');
   const [weekOffset, setWeekOffset] = useState<number>(0);
 
@@ -252,8 +257,17 @@ export default function FamilyCaregiverSchedule({
               : 'text-slate-600 hover:text-slate-900'
           }`}
         >
-          <History className="w-4 h-4 sm:w-5 sm:h-5 text-indigo-600 shrink-0" />
-          <span>Kỷ Niệm &amp; Lịch Sử ICU</span>
+          {showRecoveryStory ? (
+            <>
+              <BookOpen className="w-4 h-4 sm:w-5 sm:h-5 text-indigo-600 shrink-0" />
+              <span>Hành Trình &amp; Kỷ Niệm</span>
+            </>
+          ) : (
+            <>
+              <History className="w-4 h-4 sm:w-5 sm:h-5 text-indigo-600 shrink-0" />
+              <span>Kỷ Niệm &amp; Lịch Sử Trực</span>
+            </>
+          )}
         </button>
       </div>
 
@@ -375,6 +389,8 @@ export default function FamilyCaregiverSchedule({
             onOpenMembers={onOpenMembers}
           />
         </div>
+      ) : showRecoveryStory ? (
+        <RecoveryStoryTimeline />
       ) : (
         <ShiftHistoryView shifts={shifts} members={members} />
       )}
