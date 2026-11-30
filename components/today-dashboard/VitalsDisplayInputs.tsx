@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import type { HealthProfileType, VitalsPeriod } from '@/lib/types';
-import { TIME_SLOT_CONFIG } from '@/lib/config';
+import { TIME_SLOT_CONFIG, type VitalReadingEvaluation } from '@/lib/config';
 import { getLabMedicalGuide } from '@/lib/labMedicalGuides';
 import { AlertTriangle, HelpCircle, ShieldCheck } from 'lucide-react';
 
@@ -19,6 +19,8 @@ export interface VitalsDisplayInputsProps {
   mountedClient: boolean;
   profileType: HealthProfileType;
   sysInputRef: React.RefObject<HTMLInputElement | null>;
+  currentEvaluation?: VitalReadingEvaluation | null;
+  isReversedBp?: boolean;
   onChangeSys: (val: string) => void;
   onChangeDia: (val: string) => void;
   onChangePulse: (val: string) => void;
@@ -39,6 +41,8 @@ export function VitalsDisplayInputs({
   mountedClient,
   profileType,
   sysInputRef,
+  currentEvaluation,
+  isReversedBp = false,
   onChangeSys,
   onChangeDia,
   onChangePulse,
@@ -171,6 +175,74 @@ export function VitalsDisplayInputs({
           />
         </div>
       </div>
+
+      {/* Đánh giá & Cảnh báo sớm tức thì ngay dưới 3 ô nhập (gồm phát hiện Huyết áp kẹt) */}
+      {isReversedBp ? (
+        <div
+          role="alert"
+          className="rounded-2xl border-2 border-rose-400 bg-rose-50 p-3 sm:p-3.5 flex items-start gap-2.5 text-rose-900"
+        >
+          <span className="text-xl shrink-0 leading-none mt-0.5">⚠️</span>
+          <div className="space-y-0.5 text-xs sm:text-sm">
+            <div className="font-black">
+              Số trên (Tâm thu) phải lớn hơn Số dưới (Tâm trương)
+            </div>
+            <p className="font-semibold text-rose-800">
+              Đang nhập {sys}/{dia} mmHg. Anh/chị kiểm tra lại xem có nhập ngược thứ tự 2 số trên màn hình máy đo không nhé.
+            </p>
+          </div>
+        </div>
+      ) : currentEvaluation ? (
+        currentEvaluation.overallAlertLevel !== 'normal' ? (
+          <div
+            role="alert"
+            className={`rounded-2xl border-2 p-3 sm:p-3.5 flex items-start gap-2.5 ${
+              currentEvaluation.overallAlertLevel === 'critical'
+                ? 'bg-rose-50 border-rose-400 text-rose-950'
+                : 'bg-amber-50 border-amber-400 text-amber-950'
+            }`}
+          >
+            <span className="text-xl shrink-0 leading-none mt-0.5">
+              {currentEvaluation.overallAlertLevel === 'critical' ? '🚨' : '⚠️'}
+            </span>
+            <div className="space-y-1 min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-xs sm:text-sm font-black">
+                  {currentEvaluation.isCriticalNarrowBp
+                    ? `CẢNH BÁO HUYẾT ÁP KẸT (${currentEvaluation.pp} mmHg)`
+                    : currentEvaluation.isNarrowBp
+                      ? `CHỚM HUYẾT ÁP KẸT (${currentEvaluation.pp} mmHg)`
+                      : `${currentEvaluation.statusLabel}: ${currentEvaluation.reasons.join(' · ')}`}
+                </span>
+                <span
+                  className={`px-2 py-0.5 rounded-full border text-[11px] font-extrabold ${currentEvaluation.ppBadgeClass}`}
+                >
+                  Hiệu áp: {currentEvaluation.pp} mmHg
+                </span>
+              </div>
+              <p className="text-xs sm:text-sm font-semibold leading-relaxed">
+                💡 {currentEvaluation.clinicalAdvice}
+              </p>
+              {currentEvaluation.isNarrowBp && (
+                <p className="text-[11px] sm:text-xs font-bold opacity-85">
+                  📌 Vẫn nên bấm Lưu chỉ số này bên dưới để lưu vết theo dõi và trình Bác sĩ xem.
+                </p>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2 flex items-center justify-between gap-2 flex-wrap text-xs">
+            <span className="font-extrabold text-emerald-900">
+              {currentEvaluation.badgeText}
+            </span>
+            <span
+              className={`px-2 py-0.5 rounded-full border text-[11px] font-bold ${currentEvaluation.ppBadgeClass}`}
+            >
+              {currentEvaluation.ppLabel}
+            </span>
+          </div>
+        )
+      ) : null}
 
       {activeGuide && (
         <div

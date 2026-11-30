@@ -46,6 +46,8 @@ export interface TimeframeMetrics {
   fastPulseCount: number;
   highBpCount: number;
   lowBpCount: number;
+  narrowPpCount: number;
+  criticalNarrowPpCount: number;
   deltaSysVsPrev: number | null;
   deltaDiaVsPrev: number | null;
   deltaPulseVsPrev: number | null;
@@ -149,6 +151,8 @@ export function computeMetricsForEntries(
       fastPulseCount: 0,
       highBpCount: 0,
       lowBpCount: 0,
+      narrowPpCount: 0,
+      criticalNarrowPpCount: 0,
       deltaSysVsPrev: null,
       deltaDiaVsPrev: null,
       deltaPulseVsPrev: null,
@@ -194,7 +198,12 @@ export function computeMetricsForEntries(
   let inTargetCount = 0;
   let highBpCount = 0;
   let lowBpCount = 0;
+  let narrowPpCount = 0;
+  let criticalNarrowPpCount = 0;
   for (const e of sortedAsc) {
+    const pp = e.sys - e.dia;
+    if (pp > 0 && pp <= 25) narrowPpCount++;
+    if (pp > 0 && pp <= 20) criticalNarrowPpCount++;
     const bpCls = classifyClinicalBp(e.sys, e.dia, thresholds);
     if (bpCls.category === 'stage1' || bpCls.category === 'stage2') highBpCount++;
     else if (bpCls.category === 'low') lowBpCount++;
@@ -258,6 +267,8 @@ export function computeMetricsForEntries(
     fastPulseCount,
     highBpCount,
     lowBpCount,
+    narrowPpCount,
+    criticalNarrowPpCount,
     deltaSysVsPrev,
     deltaDiaVsPrev,
     deltaPulseVsPrev,

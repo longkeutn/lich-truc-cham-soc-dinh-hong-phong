@@ -65,6 +65,8 @@ export interface VitalsSummaryStats {
   verySlowPulseCount: number;
   fastPulseCount: number;
   avgPP: number | null;
+  narrowPpCount: number;
+  criticalNarrowPpCount: number;
   avgMAP: number | null;
   inTargetBpCount: number;
   normalCount: number;

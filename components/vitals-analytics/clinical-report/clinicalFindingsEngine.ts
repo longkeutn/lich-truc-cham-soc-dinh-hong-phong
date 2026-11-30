@@ -95,6 +95,18 @@ export function computeClinicalFindings(
     }
   }
 
+  if (activeMilestone.narrowPpCount > 0) {
+    findings.push({
+      level: activeMilestone.criticalNarrowPpCount > 0 ? 'alert' : 'caution',
+      title: `Phát hiện ${activeMilestone.narrowPpCount} lần Huyết áp kẹt (chênh lệch <= 25 mmHg)${
+        activeMilestone.criticalNarrowPpCount > 0
+          ? ` - có ${activeMilestone.criticalNarrowPpCount} lần kẹt rõ <= 20 mmHg`
+          : ''
+      }`,
+      detail: `Huyết áp kẹt xảy ra khi số trên và số dưới ép sát nhau khiến lực đẩy máu lên não giảm. Cần kiểm tra xem ${subjectLabel} có bị thiếu nước, mệt lả hoặc sai tư thế vòng bít khi đo không và trao đổi với Bác sĩ.`,
+    });
+  }
+
   if (circadianAnalysis.circadianPattern.type !== 'unknown') {
     findings.push({
       level: circadianAnalysis.circadianPattern.type === 'balanced' ? 'good' : 'caution',

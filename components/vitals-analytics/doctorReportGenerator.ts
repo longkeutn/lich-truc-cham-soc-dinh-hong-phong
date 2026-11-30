@@ -211,6 +211,15 @@ export function buildDoctorSummaryText(params: DoctorReportParams): string {
     lines.push(
       `• Độ chênh 2 số TB: ${summaryStats.avgPP} mmHg (chuẩn 40-55) | Áp lực máu nuôi não TB: ${summaryStats.avgMAP} mmHg (chuẩn 75-95)`
     );
+    if (summaryStats.narrowPpCount > 0) {
+      lines.push(
+        `• ⚠️ Huyết áp kẹt (Hiệu áp <= 25 mmHg): Ghi nhận ${summaryStats.narrowPpCount} lần${
+          summaryStats.criticalNarrowPpCount > 0
+            ? ` (trong đó ${summaryStats.criticalNarrowPpCount} lần <= 20 mmHg)`
+            : ''
+        }`
+      );
+    }
   }
   if (summaryStats.latest) {
     lines.push(
@@ -594,11 +603,21 @@ export function openPrintDoctorReportWindow(
     summaryStats.slowPulseCount > 0 ||
     summaryStats.warningCount > 0 ||
     summaryStats.criticalCount > 0 ||
+    summaryStats.narrowPpCount > 0 ||
     triggers.irregularHeartbeatCount > 0 ||
     notedEntries.length > 0
       ? `<div class="alert-box">
           <strong>⚠️ Điểm lưu ý lâm sàng cần xin ý kiến Bác sĩ:</strong>
           <ul style="margin:4px 0 0 18px;padding:0;">
+            ${
+              summaryStats.narrowPpCount > 0
+                ? `<li style="color:#b91c1c;"><strong>⚠️ Huyết áp kẹt (Hiệu áp &le; 25 mmHg):</strong> Ghi nhận <strong>${summaryStats.narrowPpCount}/${summaryStats.periodReadingsCount} lần đo</strong> có hai số ép sát nhau${
+                    summaryStats.criticalNarrowPpCount > 0
+                      ? ` (trong đó <strong>${summaryStats.criticalNarrowPpCount} lần &le; 20 mmHg</strong>)`
+                      : ''
+                  } - Đề xuất Bác sĩ đánh giá tình trạng dịch, tuần hoàn và điều chỉnh thuốc nếu cần.</li>`
+                : ''
+            }
             ${
               triggers.irregularHeartbeatCount > 0
                 ? `<li style="color:#b91c1c;"><strong>🚨 Cảnh báo Nhịp tim không đều (Máy Omron):</strong> Ghi nhận <strong>${triggers.irregularHeartbeatCount}/${summaryStats.periodReadingsCount} lần đo</strong> máy báo biểu tượng loạn nhịp (&gt; 25%) - Đề xuất Bác sĩ cho đo điện tâm đồ (ECG / Holter 24h) tầm soát rung nhĩ hoặc ngoại tâm thu.</li>`

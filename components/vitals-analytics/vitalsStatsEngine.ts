@@ -43,6 +43,8 @@ export function computeVitalsSummaryStats(
   let verySlowPulseCount = 0;
   let fastPulseCount = 0;
   let avgPP: number | null = null;
+  let narrowPpCount = 0;
+  let criticalNarrowPpCount = 0;
   let avgMAP: number | null = null;
   let inTargetBpCount = 0;
   let normalCount = 0;
@@ -67,6 +69,8 @@ export function computeVitalsSummaryStats(
       sumDia += v.dia;
       const pp = v.sys - v.dia;
       sumPP += pp;
+      if (pp > 0 && pp <= 25) narrowPpCount++;
+      if (pp > 0 && pp <= 20) criticalNarrowPpCount++;
       sumMAP += v.dia + pp / 3;
 
       if (v.sys < minSys) minSys = v.sys;
@@ -196,6 +200,8 @@ export function computeVitalsSummaryStats(
     verySlowPulseCount,
     fastPulseCount,
     avgPP,
+    narrowPpCount,
+    criticalNarrowPpCount,
     avgMAP,
     inTargetBpCount,
     normalCount,

@@ -153,6 +153,8 @@ export function QuickVitalsSection({
   const spo2Num = spo2 ? parseFloat(spo2) : undefined;
   const tempNum = temp ? parseFloat(temp.replace(',', '.')) : undefined;
   const hasBothValues = !isNaN(sysNum) && !isNaN(diaNum) && sysNum > 0 && diaNum > 0;
+  const isReversedBp = hasBothValues && sysNum <= diaNum;
+  const canSaveVitals = hasBothValues && !isReversedBp;
 
   const resetFormCore = useCallback(() => {
     setEditingEntry(null);
@@ -175,7 +177,14 @@ export function QuickVitalsSection({
     }) => {
       const finalSys = overrideValues ? overrideValues.sysVal : sysNum;
       const finalDia = overrideValues ? overrideValues.diaVal : diaNum;
-      if (isNaN(finalSys) || isNaN(finalDia) || finalSys <= 0 || finalDia <= 0 || isSaving) {
+      if (
+        isNaN(finalSys) ||
+        isNaN(finalDia) ||
+        finalSys <= 0 ||
+        finalDia <= 0 ||
+        finalSys <= finalDia ||
+        isSaving
+      ) {
         return;
       }
 
@@ -282,7 +291,7 @@ export function QuickVitalsSection({
     }, 50);
   }, [lastEntry]);
 
-  const currentEvaluation = hasBothValues
+  const currentEvaluation = canSaveVitals
     ? evaluateVitalReading(
         {
           sys: sysNum,
@@ -338,6 +347,8 @@ export function QuickVitalsSection({
           mountedClient={mountedClient}
           profileType={profileType}
           sysInputRef={sysInputRef}
+          currentEvaluation={currentEvaluation}
+          isReversedBp={isReversedBp}
           onChangeSys={setSys}
           onChangeDia={setDia}
           onChangePulse={setPulse}
@@ -404,9 +415,9 @@ export function QuickVitalsSection({
             void performSave();
             voice.setVoicePanelOpen(false);
           }}
-          disabled={!hasBothValues || isSaving}
+          disabled={!canSaveVitals || isSaving}
           className={`w-full min-h-[56px] sm:min-h-[60px] px-4 py-3 rounded-xl text-base sm:text-lg font-extrabold text-white transition-all cursor-pointer flex items-center justify-center gap-2 shadow-xs active:scale-[0.98] border text-center ${
-            hasBothValues
+            canSaveVitals
               ? `${alertDisplay.btnBg} ${alertDisplay.btnHoverBg} border-black/20`
               : 'bg-slate-200 text-slate-600 border-slate-300 cursor-not-allowed'
           }`}
@@ -416,13 +427,20 @@ export function QuickVitalsSection({
               <Save className="w-6 h-6 animate-spin shrink-0" />
               <span>ĐANG LƯU...</span>
             </>
-          ) : hasBothValues ? (
+          ) : isReversedBp ? (
+            <>
+              <span className="shrink-0">⚠️</span>
+              <span>KIỂM TRA LẠI: SỐ TRÊN PHẢI LỚN HƠN SỐ DƯỚI</span>
+            </>
+          ) : canSaveVitals ? (
             <>
               <span className="shrink-0">{editingEntry ? '💾' : '💓'}</span>
               <span>
                 {editingEntry
                   ? `CẬP NHẬT LẠI CHỈ SỐ ${patientDisplayName.toUpperCase()} (${sysNum}/${diaNum})`
-                  : `BẤM LƯU CHỈ SỐ ${patientDisplayName.toUpperCase()} (${sysNum}/${diaNum})`}
+                  : currentEvaluation?.isNarrowBp
+                    ? `LƯU CHỈ SỐ KẸT ${patientDisplayName.toUpperCase()} (${sysNum}/${diaNum})`
+                    : `BẤM LƯU CHỈ SỐ ${patientDisplayName.toUpperCase()} (${sysNum}/${diaNum})`}
               </span>
             </>
           ) : (
@@ -432,24 +450,6 @@ export function QuickVitalsSection({
             </>
           )}
         </button>
-      )}
-
-      {hasBothValues && currentEvaluation && currentAlertLevel !== 'normal' && (
-        <div
-          className={`rounded-2xl border-2 p-3.5 sm:p-4 flex items-start gap-3 ${alertDisplay.bannerBg} ${alertDisplay.bannerBorder}`}
-        >
-          <span className="text-2xl shrink-0 leading-none mt-0.5">
-            {alertDisplay.bannerIcon}
-          </span>
-          <div className="space-y-1 min-w-0">
-            <span className={`text-sm sm:text-base font-black block ${alertDisplay.bannerText}`}>
-              {currentEvaluation.statusLabel}: {currentEvaluation.reasons.join(' · ')}
-            </span>
-            <p className={`text-xs sm:text-sm font-semibold ${alertDisplay.bannerText}`}>
-              💡 {currentEvaluation.clinicalAdvice}
-            </p>
-          </div>
-        </div>
       )}
       </div>
     </div>

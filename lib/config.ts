@@ -943,13 +943,29 @@ export interface VitalAlertColorScheme {
   dot: string;
 }
 
+export interface ClinicalPulsePressureResult {
+  pp: number;
+  status: 'narrow' | 'normal' | 'wide';
+  alertLevel: VitalAlertLevel;
+  isNarrowBp: boolean;
+  isCriticalNarrowBp: boolean;
+  label: string;
+  shortLabel: string;
+  badgeClass: string;
+  advice: string;
+}
+
 export interface VitalReadingEvaluation {
   overallAlertLevel: VitalAlertLevel;
   bp: ClinicalBpResult;
   pulse: ClinicalPulseResult;
   pp: number;
   ppStatus: 'narrow' | 'normal' | 'wide';
+  ppAlertLevel: VitalAlertLevel;
+  isNarrowBp: boolean;
+  isCriticalNarrowBp: boolean;
   ppLabel: string;
+  ppShortLabel: string;
   ppBadgeClass: string;
   map: number;
   mapStatus: 'low' | 'normal' | 'high';
@@ -1193,6 +1209,91 @@ export function classifyClinicalPulse(
 }
 
 /**
+ * Phân tầng Hiệu áp (Độ chênh 2 số = Số trên - Số dưới) để phát hiện sớm Huyết áp kẹt:
+ * - <= 20 mmHg: Huyết áp kẹt thực thụ (Nguy hiểm / critical)
+ * - 21-25 mmHg: Chớm huyết áp kẹt / Rất hẹp (Lưu ý / warning)
+ * - 26-34 mmHg: Độ chênh hơi hẹp (normal - nhắc uống đủ nước)
+ * - 35-59 mmHg: Chuẩn bình thường
+ * - >= 60 mmHg: Độ chênh hơi rộng (normal - lưu ý thành mạch cứng)
+ */
+export function classifyPulsePressure(
+  sys: number,
+  dia: number,
+  subjectName: string = 'Bố'
+): ClinicalPulsePressureResult {
+  const who = (subjectName || 'Bố').trim();
+  const pp = sys - dia;
+
+  if (pp > 0 && pp <= 20) {
+    return {
+      pp,
+      status: 'narrow',
+      alertLevel: 'critical',
+      isNarrowBp: true,
+      isCriticalNarrowBp: true,
+      label: `Huyết áp kẹt (chênh ${pp} mmHg - <= 20 mmHg)`,
+      shortLabel: `Huyết áp kẹt (${pp} mmHg)`,
+      badgeClass: 'bg-rose-100 text-rose-800 border-rose-300',
+      advice: `Huyết áp đang bị KẸT (chênh lệch giữa số trên và số dưới chỉ ${pp} mmHg)! Cho ${who} nằm nghỉ yên tĩnh 5 phút, kiểm tra lại vòng bít máy đo rồi đo lại; nếu vẫn <= 20 mmHg hoặc kèm mệt lả, choáng váng cần báo Bác sĩ ngay.`,
+    };
+  }
+
+  if (pp > 20 && pp <= 25) {
+    return {
+      pp,
+      status: 'narrow',
+      alertLevel: 'warning',
+      isNarrowBp: true,
+      isCriticalNarrowBp: false,
+      label: `Chớm huyết áp kẹt (chênh ${pp} mmHg - <= 25 mmHg)`,
+      shortLabel: `Chớm huyết áp kẹt (${pp} mmHg)`,
+      badgeClass: 'bg-amber-100 text-amber-800 border-amber-300',
+      advice: `Hai số huyết áp sát nhau (chênh ${pp} mmHg - chớm kẹt). Cho ${who} nghỉ tĩnh 5 phút đo lại để kiểm chứng, chú ý uống đủ nước ấm và theo dõi xem có chóng mặt hay không.`,
+    };
+  }
+
+  if (pp > 25 && pp < 35) {
+    return {
+      pp,
+      status: 'narrow',
+      alertLevel: 'normal',
+      isNarrowBp: false,
+      isCriticalNarrowBp: false,
+      label: `Độ chênh 2 số hơi hẹp (${pp} mmHg < 35)`,
+      shortLabel: `Hơi hẹp (${pp} mmHg)`,
+      badgeClass: 'bg-amber-50 text-amber-800 border-amber-200',
+      advice: `Khoảng cách 2 số hơi hẹp (${pp} mmHg), nhắc ${who} uống đủ nước ấm trong ngày.`,
+    };
+  }
+
+  if (pp >= 60) {
+    return {
+      pp,
+      status: 'wide',
+      alertLevel: 'normal',
+      isNarrowBp: false,
+      isCriticalNarrowBp: false,
+      label: `Độ chênh 2 số hơi rộng (${pp} mmHg >= 60)`,
+      shortLabel: `Hơi rộng (${pp} mmHg)`,
+      badgeClass: 'bg-amber-50 text-amber-800 border-amber-200',
+      advice: `Khoảng cách 2 số hơi rộng (${pp} mmHg), tránh để ${who} thay đổi tư thế đột ngột.`,
+    };
+  }
+
+  return {
+    pp,
+    status: 'normal',
+    alertLevel: 'normal',
+    isNarrowBp: false,
+    isCriticalNarrowBp: false,
+    label: `Độ chênh 2 số chuẩn (${pp} mmHg)`,
+    shortLabel: `Chuẩn (${pp} mmHg)`,
+    badgeClass: 'bg-slate-100 text-slate-600 border-slate-200',
+    advice: '',
+  };
+}
+
+/**
  * Kiểm tra xem Huyết áp có nằm trong đích an toàn mục tiêu hay không.
  * Dùng thống nhất cho tỷ lệ đạt chuẩn trên cả Thẻ tóm tắt và Báo cáo chi tiết.
  */
@@ -1201,7 +1302,9 @@ export function isBpInTargetRange(
   dia: number,
   thresholds: BpThresholds = DEFAULT_BP_THRESHOLDS
 ): boolean {
-  return classifyClinicalBp(sys, dia, thresholds).alertLevel === 'normal';
+  const bpOk = classifyClinicalBp(sys, dia, thresholds).alertLevel === 'normal';
+  const ppOk = classifyPulsePressure(sys, dia).alertLevel === 'normal';
+  return bpOk && ppOk && sys > dia;
 }
 
 const ALERT_SEVERITY_RANK: Record<VitalAlertLevel, number> = {
@@ -1210,9 +1313,16 @@ const ALERT_SEVERITY_RANK: Record<VitalAlertLevel, number> = {
   critical: 2,
 };
 
+function maxVitalAlertLevel(...levels: VitalAlertLevel[]): VitalAlertLevel {
+  return levels.reduce<VitalAlertLevel>(
+    (best, cur) => (ALERT_SEVERITY_RANK[cur] > ALERT_SEVERITY_RANK[best] ? cur : best),
+    'normal'
+  );
+}
+
 /**
- * Tính mức cảnh báo tổng hợp (normal | warning | critical) từ Huyết áp và Nhịp tim.
- * Đồng bộ hoàn toàn với phân tầng classifyClinicalBp & classifyClinicalPulse.
+ * Tính mức cảnh báo tổng hợp (normal | warning | critical) từ Huyết áp, Hiệu áp (huyết áp kẹt) và Nhịp tim.
+ * Đồng bộ hoàn toàn với phân tầng classifyClinicalBp, classifyPulsePressure & classifyClinicalPulse.
  */
 export function computeAlertLevel(
   sys: number,
@@ -1221,8 +1331,9 @@ export function computeAlertLevel(
   pulse?: number | null
 ): VitalAlertLevel {
   const bpLevel = classifyClinicalBp(sys, dia, thresholds).alertLevel;
+  const ppLevel = classifyPulsePressure(sys, dia).alertLevel;
   const pulseLevel = classifyClinicalPulse(pulse).alertLevel;
-  return ALERT_SEVERITY_RANK[bpLevel] >= ALERT_SEVERITY_RANK[pulseLevel] ? bpLevel : pulseLevel;
+  return maxVitalAlertLevel(bpLevel, ppLevel, pulseLevel);
 }
 
 /**
@@ -1244,25 +1355,13 @@ export function evaluateVitalReading(
 
   const bp = classifyClinicalBp(sys, dia, thresholds, subjectName);
   const pulse = classifyClinicalPulse(pulseVal, subjectName);
-  const overallAlertLevel =
-    ALERT_SEVERITY_RANK[bp.alertLevel] >= ALERT_SEVERITY_RANK[pulse.alertLevel]
-      ? bp.alertLevel
-      : pulse.alertLevel;
+  const ppResult = classifyPulsePressure(sys, dia, subjectName);
+  const overallAlertLevel = maxVitalAlertLevel(bp.alertLevel, ppResult.alertLevel, pulse.alertLevel);
 
-  // Độ chênh 2 số (Hiệu áp = Số trên - Số dưới)
-  const pp = sys - dia;
-  let ppStatus: 'narrow' | 'normal' | 'wide' = 'normal';
-  let ppLabel = 'Độ chênh 2 số chuẩn (35–59 mmHg)';
-  let ppBadgeClass = 'bg-slate-100 text-slate-600 border-slate-200';
-  if (pp >= 60) {
-    ppStatus = 'wide';
-    ppLabel = 'Độ chênh 2 số hơi rộng (≥60 mmHg)';
-    ppBadgeClass = 'bg-amber-50 text-amber-800 border-amber-200';
-  } else if (pp < 35) {
-    ppStatus = 'narrow';
-    ppLabel = 'Độ chênh 2 số hơi hẹp (<35 mmHg)';
-    ppBadgeClass = 'bg-amber-50 text-amber-800 border-amber-200';
-  }
+  const pp = ppResult.pp;
+  const ppStatus = ppResult.status;
+  const ppLabel = ppResult.label;
+  const ppBadgeClass = ppResult.badgeClass;
 
   // Áp lực máu nuôi não trung bình (MAP = DIA + PP/3)
   const map = Math.round(dia + pp / 3);
@@ -1292,6 +1391,12 @@ export function evaluateVitalReading(
     reasons.push(`${bp.shortLabel} ${sys}/${dia} mmHg (dưới mức ${thresholds.lowSys}/${thresholds.lowDia})`);
   }
 
+  if (ppResult.isCriticalNarrowBp) {
+    reasons.push(`Huyết áp kẹt ${sys}/${dia} (hiệu áp ${pp} mmHg <= 20)`);
+  } else if (ppResult.isNarrowBp) {
+    reasons.push(`Chớm huyết áp kẹt ${sys}/${dia} (hiệu áp ${pp} mmHg <= 25)`);
+  }
+
   if (pulse.category === 'very_slow') {
     reasons.push(`Mạch rất chậm (${pulseVal} lần/phút)`);
   } else if (pulse.category === 'slow') {
@@ -1303,20 +1408,36 @@ export function evaluateVitalReading(
   // Nhãn tóm tắt trên Badge (Không gộp mập mờ khiến người đọc tưởng HA tốt là HA xấu)
   const statusIcon = overallAlertLevel === 'critical' ? '🔴' : overallAlertLevel === 'warning' ? '🟡' : '🟢';
   let badgeText = `🟢 ${bp.shortLabel}`;
-  if (bp.alertLevel !== 'normal' && pulse.alertLevel !== 'normal') {
-    badgeText = `${statusIcon} ${bp.shortLabel} • ${pulse.shortLabel}`;
-  } else if (bp.alertLevel !== 'normal') {
-    badgeText = `${statusIcon} ${bp.shortLabel}`;
+  const hasBpOrPpAlert = bp.alertLevel !== 'normal' || ppResult.alertLevel !== 'normal';
+  const bpOrPpBadgeLabel =
+    bp.alertLevel !== 'normal' && ppResult.alertLevel !== 'normal'
+      ? `${bp.shortLabel} & ${ppResult.shortLabel}`
+      : ppResult.alertLevel !== 'normal'
+        ? ppResult.shortLabel
+        : bp.shortLabel;
+
+  if (hasBpOrPpAlert && pulse.alertLevel !== 'normal') {
+    badgeText = `${statusIcon} ${bpOrPpBadgeLabel} • ${pulse.shortLabel}`;
+  } else if (hasBpOrPpAlert) {
+    badgeText = `${statusIcon} ${bpOrPpBadgeLabel}`;
   } else if (pulse.alertLevel !== 'normal') {
     badgeText = `🟢 HA Đạt chuẩn • ${statusIcon} ${pulse.shortLabel}`;
   }
 
   // Lời khuyên chăm sóc tổng hợp dễ hiểu
   let clinicalAdvice = bp.clinicalNote;
-  if (bp.alertLevel === 'normal' && pulse.alertLevel !== 'normal') {
-    clinicalAdvice = `Huyết áp đạt chuẩn an toàn, nhưng ${pulse.clinicalNote.charAt(0).toLowerCase()}${pulse.clinicalNote.slice(1)}`;
-  } else if (bp.alertLevel !== 'normal' && pulse.alertLevel !== 'normal') {
-    clinicalAdvice = `${bp.clinicalNote} Đồng thời: ${pulse.clinicalNote}`;
+  if (ppResult.alertLevel !== 'normal') {
+    clinicalAdvice =
+      bp.alertLevel === 'normal'
+        ? ppResult.advice
+        : `${ppResult.advice} Đồng thời: ${bp.clinicalNote}`;
+  }
+  if (pulse.alertLevel !== 'normal') {
+    if (bp.alertLevel === 'normal' && ppResult.alertLevel === 'normal') {
+      clinicalAdvice = `Huyết áp đạt chuẩn an toàn, nhưng ${pulse.clinicalNote.charAt(0).toLowerCase()}${pulse.clinicalNote.slice(1)}`;
+    } else {
+      clinicalAdvice = `${clinicalAdvice} Đồng thời: ${pulse.clinicalNote}`;
+    }
   }
 
   return {
@@ -1325,14 +1446,18 @@ export function evaluateVitalReading(
     pulse,
     pp,
     ppStatus,
+    ppAlertLevel: ppResult.alertLevel,
+    isNarrowBp: ppResult.isNarrowBp,
+    isCriticalNarrowBp: ppResult.isCriticalNarrowBp,
     ppLabel,
+    ppShortLabel: ppResult.shortLabel,
     ppBadgeClass,
     map,
     mapStatus,
     mapLabel,
     mapBadgeClass,
     rpp,
-    isBpInTarget: bp.alertLevel === 'normal',
+    isBpInTarget: bp.alertLevel === 'normal' && ppResult.alertLevel === 'normal' && sys > dia,
     reasons,
     badgeText,
     statusLabel: getVitalAlertLabel(overallAlertLevel),

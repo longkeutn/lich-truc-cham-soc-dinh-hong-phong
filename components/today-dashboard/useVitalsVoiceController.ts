@@ -197,9 +197,27 @@ export function useVitalsVoiceController({
     (parsed: ParsedVoiceVitals | null, immediateGesture: boolean = false) => {
       if (!parsed || !parsed.isComplete || !parsed.sys || !parsed.dia) return;
 
+      if (parsed.sys <= parsed.dia) {
+        speakVietnameseVoiceConfirmation(
+          `Lưu ý số trên phải lớn hơn số dưới, vui lòng kiểm tra lại chỉ số ${parsed.sys} và ${parsed.dia}`,
+          ttsEnabled,
+          immediateGesture ? 30 : 350,
+          setIsSpeakingBack
+        );
+        return;
+      }
+
+      const pp = parsed.sys - parsed.dia;
+      const narrowWarning =
+        pp <= 20
+          ? ', cảnh báo huyết áp kẹt, hãy nghỉ 5 phút đo lại'
+          : pp <= 25
+            ? ', lưu ý chớm huyết áp kẹt, nghỉ 5 phút đo lại'
+            : '';
+
       if (parsed.autoSave) {
         speakVietnameseVoiceConfirmation(
-          `Đã lưu huyết áp của ${patientDisplayName}: ${parsed.sys} trên ${parsed.dia}${parsed.pulse ? `, mạch ${parsed.pulse}` : ''}`,
+          `Đã lưu huyết áp của ${patientDisplayName}: ${parsed.sys} trên ${parsed.dia}${parsed.pulse ? `, mạch ${parsed.pulse}` : ''}${narrowWarning}`,
           ttsEnabled,
           immediateGesture ? 30 : 350,
           setIsSpeakingBack
@@ -213,7 +231,7 @@ export function useVitalsVoiceController({
         });
       } else {
         speakVietnameseVoiceConfirmation(
-          `Huyết áp của ${patientDisplayName}: ${parsed.sys} trên ${parsed.dia}${parsed.pulse ? `, mạch ${parsed.pulse}` : ''}`,
+          `Huyết áp của ${patientDisplayName}: ${parsed.sys} trên ${parsed.dia}${parsed.pulse ? `, mạch ${parsed.pulse}` : ''}${narrowWarning}`,
           ttsEnabled,
           immediateGesture ? 30 : 350,
           setIsSpeakingBack

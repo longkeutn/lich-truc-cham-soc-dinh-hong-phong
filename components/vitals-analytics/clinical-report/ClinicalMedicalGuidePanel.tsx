@@ -101,7 +101,8 @@ export default function ClinicalMedicalGuidePanel({
             </p>
             <p className="text-slate-700 bg-slate-50 p-2 rounded-lg border border-slate-200">
               • <strong>Hiệu áp rộng (&ge;60 mmHg, VD 150/75):</strong> Thành động mạch của người lớn tuổi bị cứng, làm máu dội mạnh từng nhịp lên não và thận. Cần tránh để {subjectLabel} xúc động hay đứng phắt dậy đột ngột.<br />
-              • <strong>Hiệu áp hẹp (&le;30 mmHg, VD 105/80):</strong> Nhịp bơm của tim hơi yếu hoặc cơ thể {subjectLabel} đang thiếu nước, cần uống đủ nước ấm rải đều trong ngày.
+              • <strong>Huyết áp kẹt (Hiệu áp &le;20-25 mmHg, VD 105/85 hoặc 110/90):</strong> Hai con số ép sát nhau làm lực đẩy máu lên não yếu đi (dễ gặp khi thiếu dịch, mất nước sau mổ hoặc tim bơm yếu). Cần cho {subjectLabel} nghỉ tĩnh 5 phút đo lại; nếu vẫn &le;25 mmHg kèm mệt/choáng thì báo Bác sĩ ngay.<br />
+              • <strong>Hiệu áp hơi hẹp (26-34 mmHg):</strong> Nhịp bơm hơi hẹp hoặc đang thiếu nước nhẹ, nhắc {subjectLabel} uống đủ nước ấm rải đều trong ngày.
             </p>
           </div>
 
