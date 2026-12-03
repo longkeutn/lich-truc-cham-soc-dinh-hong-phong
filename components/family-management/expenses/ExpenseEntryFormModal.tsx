@@ -236,7 +236,7 @@ export default function ExpenseEntryFormModal({
           {formType === 'out' && formCategory !== 'internal_transfer' && (
             <div className="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 space-y-2">
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-                Nguồn tiền &amp; Trạng thái hoàn ứng *
+                Nguồn tiền chi trả *
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {(Object.keys(PAYMENT_SOURCE_CONFIG) as PaymentSource[]).map((src) => {
@@ -409,7 +409,7 @@ export default function ExpenseEntryFormModal({
           {formType === 'out' && formCategory !== 'internal_transfer' && (
             <div className="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 space-y-2">
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-                Nguồn tiền &amp; Trạng thái hoàn ứng *
+                Nguồn tiền chi trả *
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {(Object.keys(PAYMENT_SOURCE_CONFIG) as PaymentSource[]).map((src) => {
