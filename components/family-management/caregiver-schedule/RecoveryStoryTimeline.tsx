@@ -1,14 +1,20 @@
+/* eslint-disable @next/next/no-img-element */
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import Link from 'next/link';
 import {
   Activity,
   Award,
   BookOpen,
+  Check,
   ChevronDown,
   ChevronUp,
+  ExternalLink,
+  Film,
   Heart,
   HeartHandshake,
+  Share2,
   ShieldAlert,
   Sparkles,
   Stethoscope,
@@ -101,7 +107,15 @@ function StoryMilestoneCard({ milestone }: { milestone: StoryMilestone }) {
         className={`absolute left-0 sm:left-[2px] top-2.5 w-4 h-4 rounded-full ring-4 ${dotClass}`}
       />
 
-      <article className="bg-white border border-slate-200 hover:border-indigo-200 rounded-3xl p-4 sm:p-5 shadow-2xs space-y-3 transition">
+      <article className="bg-white border border-slate-200 hover:border-indigo-200 rounded-3xl overflow-hidden shadow-2xs transition">
+        {milestone.imageUrl && (
+          <img
+            src={milestone.imageUrl}
+            alt={milestone.title}
+            className="w-full max-h-64 object-cover"
+          />
+        )}
+        <div className="p-4 sm:p-5 space-y-3">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="px-2.5 py-1 rounded-xl bg-slate-900 text-white font-mono text-xs font-black">
@@ -168,6 +182,7 @@ function StoryMilestoneCard({ milestone }: { milestone: StoryMilestone }) {
             )}
           </div>
         )}
+        </div>
       </article>
     </div>
   );
@@ -175,6 +190,19 @@ function StoryMilestoneCard({ milestone }: { milestone: StoryMilestone }) {
 
 export default function RecoveryStoryTimeline() {
   const [selectedChapter, setSelectedChapter] = useState<StoryChapterId>('all');
+  const [copiedLink, setCopiedLink] = useState<boolean>(false);
+
+  const handleCopyShareLink = async () => {
+    if (typeof window === 'undefined') return;
+    const shareUrl = `${window.location.origin}/ky-niem`;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2600);
+    } catch {
+      // Ignore clipboard failure
+    }
+  };
 
   const activeChapterMeta = useMemo(
     () => STORY_CHAPTERS.find((c) => c.id === selectedChapter) || STORY_CHAPTERS[0],
@@ -197,11 +225,29 @@ export default function RecoveryStoryTimeline() {
               <span>Kỷ Niệm Hành Trình Phục Hồi Của Bố Đinh Hồng Phong</span>
             </div>
             <h2 className="text-lg sm:text-2xl font-black tracking-tight">
-              Từ Giờ Sinh Tử Đến Phép Màu Ngồi Dậy Ăn Cháo
+              77 Ngày Vượt Bão - Từ Giờ Sinh Tử Đến Ngày Trở Về Nhà
             </h2>
             <p className="text-xs sm:text-sm text-indigo-100/90 leading-relaxed max-w-2xl">
-              Lưu giữ trọn vẹn câu chuyện vượt qua cơn bão đột quỵ: từ sự cấp cứu kịp thời trong giờ vàng, tình thương bền bỉ của gia đình qua từng đêm thức canh đến nghị lực phi thường của Bố.
+              Lưu giữ trọn vẹn câu chuyện vượt qua cơn bão đột quỵ: từ sự cấp cứu kịp thời trong giờ vàng, tình thương bền bỉ của gia đình qua từng đêm thức canh đến ca ghép sọ tự thân thành công và ngày Bố trở về bên đại gia đình.
             </p>
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <Link
+                href="/ky-niem"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs sm:text-sm font-black shadow-xs transition"
+              >
+                <Film className="w-4 h-4" />
+                <span>Mở trang Kỷ niệm &amp; Phim kể chuyện</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </Link>
+              <button
+                type="button"
+                onClick={handleCopyShareLink}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs sm:text-sm font-bold transition cursor-pointer"
+              >
+                {copiedLink ? <Check className="w-4 h-4 text-emerald-300" /> : <Share2 className="w-4 h-4" />}
+                <span>{copiedLink ? 'Đã copy link /ky-niem!' : 'Copy link chia sẻ công khai'}</span>
+              </button>
+            </div>
           </div>
 
           {/* 4 Con Số Kỳ Tích */}
