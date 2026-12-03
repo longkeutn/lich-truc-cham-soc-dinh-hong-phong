@@ -82,9 +82,9 @@ export const STORY_CINEMA_SCENES: StoryCinemaScene[] = [
   {
     id: 'scene-01',
     dayBadge: 'NGÀY 1 | 03:30 SÁNG 17/09/2026',
-    title: 'Cơn bão bất ngờ sau hai ca trực tại Hà Nội',
+    title: 'Cơn bão giữa trời mưa lớn & tắc đường Hà Nội',
     subtitle:
-      '03:30 sáng 17/09/2026, sau 2 ca trực liên tiếp tại Học viện Khoa học Xã hội (477 Nguyễn Trãi, Hà Nội), Bố bắt đầu cảm thấy những cơn đau đầu dữ dội.',
+      'Đêm 17/09 trời mưa to liên tục tới tận sáng; sau 2 ca trực liên tiếp tại 477 Nguyễn Trãi (Hà Nội), Bố đau đầu dữ dội giữa lúc đường phố đông đúc tắc nghẽn.',
     imageUrl: '/ky-niem/scene-01.jpg',
     audioUrl: '/ky-niem/audio/scene-01.mp3',
     tone: 'rose',
@@ -92,9 +92,9 @@ export const STORY_CINEMA_SCENES: StoryCinemaScene[] = [
   {
     id: 'scene-02',
     dayBadge: 'NGÀY 1 | 06:00 - 10:00 SÁNG 17/09/2026',
-    title: 'Tình đồng nghiệp & chuyến xe giành giật sự sống',
+    title: 'Vượt mưa lớn & kẹt xe giành giật giờ vàng',
     subtitle:
-      '06:00 sáng, đồng nghiệp đi làm sớm phát hiện bất thường và báo con gái cả cùng cơ quan. Hơn 10:00 gia đình gọi xe cấp cứu đưa Bố tới BV Đại học Y Hà Nội.',
+      '06:00 sáng, đồng nghiệp phát hiện bất thường và báo con gái cả cùng cơ quan. Giữa trời mưa lớn tắc đường, hơn 10:00 gia đình vượt khó đưa xe cấp cứu đón Bố tới BV ĐHYHN.',
     imageUrl: '/ky-niem/scene-02.jpg',
     audioUrl: '/ky-niem/audio/scene-02.mp3',
     tone: 'rose',
@@ -232,7 +232,7 @@ export const RECOVERY_STORY_MILESTONES: StoryMilestone[] = [
     imageCaption: 'Sáng 17/09 tại Học viện Khoa học Xã hội (477 Nguyễn Trãi) - chuyến xe cấp cứu kịp thời đưa Bố tới BV Đại học Y Hà Nội.',
     audioUrl: '/ky-niem/audio/scene-02.mp3',
     story:
-      'Khoảng 03h30 sáng 17/09, sau khi trực thay làm 2 ca làm việc liên tiếp tại Học viện Khoa học Xã hội (477 Nguyễn Trãi, Hà Nội), Bố bắt đầu thấy đau đầu dữ dội. Đến 06h00 sáng, một đồng nghiệp đi làm sớm phát hiện Bố có dấu hiệu bất thường đã kịp thời báo cho con gái cả làm cùng cơ quan. Sau khi sơ cứu và nằm nghỉ tại cơ quan, hơn 10h00 sáng gia đình gọi xe cấp cứu đưa Bố tới Bệnh viện Đại học Y Hà Nội. Cơn tăng huyết áp cấp cứu vọt lên 194 mmHg đã gây xuất huyết não diện rộng ở bán cầu phải. Kíp phẫu thuật lập tức mở nắp sọ giải áp ngay trong giờ vàng, giành lại sự sống cho Bố và gửi mảnh xương sọ tự thân đi bảo quản nguyên vẹn tại Ngân hàng mô BV Việt Đức.',
+      'Đêm sang sáng 17/09/2026, Hà Nội mưa to liên tục khiến đường phố đông đúc, tắc nghẽn nghiêm trọng. Khoảng 03h30 sáng, sau khi trực thay làm 2 ca làm việc liên tiếp tại Học viện Khoa học Xã hội (477 Nguyễn Trãi, Hà Nội), Bố bắt đầu thấy đau đầu dữ dội. Đến 06h00 sáng, một đồng nghiệp đi làm sớm phát hiện Bố có dấu hiệu bất thường đã kịp thời báo cho con gái cả làm cùng cơ quan. Sau khi sơ cứu và nằm nghỉ tại cơ quan, dù trời mưa to tắc đường gây rất nhiều khó khăn cho việc di chuyển, hơn 10h00 sáng gia đình đã gọi được xe cấp cứu đưa Bố tới Bệnh viện Đại học Y Hà Nội. Cơn tăng huyết áp cấp cứu vọt lên 194 mmHg đã gây xuất huyết não diện rộng ở bán cầu phải. Kíp phẫu thuật lập tức mở nắp sọ giải áp ngay trong giờ vàng, giành lại sự sống cho Bố và gửi mảnh xương sọ tự thân đi bảo quản nguyên vẹn tại Ngân hàng mô BV Việt Đức.',
     familyEffort:
       'Từ đồng nghiệp đi làm sớm, con gái cả cùng cơ quan sơ cứu kịp thời đến cả đại gia đình gọi xe cấp cứu và túc trực ngoài phòng mổ ICU - tất cả đã phối hợp giữ bình tĩnh trong thời khắc sinh tử.',
     medicalDetails: [
