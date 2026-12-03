@@ -84,7 +84,7 @@ export const STORY_CHAPTERS: StoryChapterMeta[] = [
     shortLabel: 'Chương 3: Tập Luyện 108',
     title: 'Chương 3: Bước Chân Kiên Cường Tại Viện 108 & Về Nhà',
     dateRange: '28/09 - 13/10/2026',
-    subtitle: 'Từ bước đi ngắn đầu tiên đến quy trình "mỏ neo thị giác" tại nhà',
+    subtitle: 'Từ bước đi ngắn đầu tiên đến những ngày thích nghi an toàn tại nhà',
   },
   {
     id: 'ch4',
@@ -212,14 +212,14 @@ export const RECOVERY_STORY_MILESTONES: StoryMilestone[] = [
     id: 'm-2026-10-13',
     chapterId: 'ch3',
     dateLabel: '13/10/2026',
-    title: 'Về nhà thích nghi và sáng kiến "mỏ neo thị giác" bảo vệ Bố',
+    title: 'Về nhà thích nghi và bảo vệ tầm nhìn bên trái cho Bố',
     pillar: 'family',
     pillarLabel: 'Gia đình đồng hành',
-    highlightMetric: 'Thiết lập không gian an toàn tại nhà',
+    highlightMetric: 'Đi lại vững vàng, thích nghi an toàn tại nhà',
     story:
-      'Khi xuất viện về môi trường nhà ở rộng rãi, Bố đi lại vững, nói năng tròn vành rõ chữ nhưng bộc lộ rõ hội chứng bỏ quên không gian bên trái. Thay vì lo lắng, cả gia đình biến ngôi nhà thành môi trường phục hồi thân thiện và an toàn tuyệt đối cho Bố.',
+      'Khi xuất viện về nhà, Bố đi lại khá vững, nói năng tròn vành rõ chữ nhưng bộc lộ rõ tình trạng bán manh bên trái. Thay vì lo lắng, cả gia đình nhẹ nhàng đồng hành, tạo không gian sinh hoạt thân thiện và an toàn cho Bố mỗi ngày.',
     familyEffort:
-      'Dán băng dính đỏ/vàng ("mỏ neo thị giác") ở mép cửa và bậc cầu thang bên trái; luôn tiếp cận, nói chuyện từ phía bên trái và nhắc Bố đội mũ bảo vệ sọ mỗi khi rời giường.',
+      'Cả nhà luôn chủ động tiếp cận, trò chuyện và đi kèm từ phía bên trái để hỗ trợ tầm nhìn, đồng thời nhắc Bố đội mũ bảo vệ sọ mỗi khi di chuyển trước ngày ghép sọ.',
     medicalDetails: [
       'Xử trí thông minh sáng 13/10: Khi Bố lỡ uống nhầm 1 viên Amlodipine, gia đình quyết định đúng đắn không uống bù Betaloc để tránh tụt huyết áp chồng chéo.',
     ],
