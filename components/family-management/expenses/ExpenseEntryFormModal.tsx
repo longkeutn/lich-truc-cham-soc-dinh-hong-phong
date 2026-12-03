@@ -7,6 +7,7 @@ import type {
   ExpenseStage,
   ExpenseType,
   FamilyMember,
+  PaymentSource,
 } from '@/lib/types';
 import { getVietnamDateStr } from '@/lib/config';
 import { Calendar, Camera, Minus, Plus, Tag, X } from 'lucide-react';
@@ -14,6 +15,8 @@ import {
   CATEGORY_CONFIG,
   compressReceiptImage,
   formatNumberInput,
+  normalizePaymentSource,
+  PAYMENT_SOURCE_CONFIG,
   QUICK_AMOUNTS,
   STAGE_CONFIG,
 } from './expenseTrackerUtils';
@@ -44,6 +47,7 @@ export default function ExpenseEntryFormModal({
   const [formCategory, setFormCategory] = useState<ExpenseCategory>('medicine');
   const [formTitle, setFormTitle] = useState<string>('');
   const [formPersonName, setFormPersonName] = useState<string>('');
+  const [formPaymentSource, setFormPaymentSource] = useState<PaymentSource>('fund_or_advance');
   const [formNote, setFormNote] = useState<string>('');
   const [formReceiptImage, setFormReceiptImage] = useState<string>('');
   const [isSaving, setIsSaving] = useState(false);
@@ -55,10 +59,17 @@ export default function ExpenseEntryFormModal({
       setFormType(editingEntry.type);
       setFormDate(editingEntry.date);
       setFormAmountStr(formatNumberInput(editingEntry.amount));
-      setFormStage(editingEntry.stage || 'home_care');
+      const safeStage: ExpenseStage =
+        editingEntry.stage === 'emergency' ||
+        editingEntry.stage === 'rehab_hospital' ||
+        editingEntry.stage === 'home_care'
+          ? editingEntry.stage
+          : 'emergency';
+      setFormStage(safeStage);
       setFormCategory(editingEntry.category);
       setFormTitle(editingEntry.title);
       setFormPersonName(editingEntry.personName || '');
+      setFormPaymentSource(normalizePaymentSource(editingEntry.paymentSource));
       setFormNote(editingEntry.note || '');
       setFormReceiptImage(editingEntry.receiptImage || '');
     } else {
@@ -69,6 +80,7 @@ export default function ExpenseEntryFormModal({
       setFormCategory(initialType === 'out' ? 'medicine' : 'family_contrib');
       setFormTitle('');
       setFormPersonName('');
+      setFormPaymentSource('fund_or_advance');
       setFormNote('');
       setFormReceiptImage('');
     }
@@ -127,7 +139,7 @@ export default function ExpenseEntryFormModal({
         category: formCategory,
         title: formTitle.trim(),
         personName: formPersonName.trim() || undefined,
-        paymentSource: undefined,
+        paymentSource: formType === 'out' ? formPaymentSource : 'fund_or_advance',
         note: formNote.trim() || undefined,
         receiptImage: formReceiptImage || undefined,
         createdAt: editingEntry?.createdAt || nowIso,
@@ -220,6 +232,43 @@ export default function ExpenseEntryFormModal({
               ))}
             </div>
           </div>
+
+          {formType === 'out' && formCategory !== 'internal_transfer' && (
+            <div className="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 space-y-2">
+              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+                Nguồn tiền &amp; Trạng thái hoàn ứng *
+              </label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {(Object.keys(PAYMENT_SOURCE_CONFIG) as PaymentSource[]).map((src) => {
+                  const cfg = PAYMENT_SOURCE_CONFIG[src];
+                  const active = formPaymentSource === src;
+                  return (
+                    <button
+                      key={src}
+                      type="button"
+                      onClick={() => setFormPaymentSource(src)}
+                      className={`min-h-[48px] text-left p-2.5 rounded-xl border transition cursor-pointer ${
+                        active
+                          ? 'bg-teal-700 text-white border-teal-700 shadow-xs'
+                          : 'bg-white hover:bg-slate-100 text-slate-800 border-slate-200'
+                      }`}
+                    >
+                      <div className="text-xs font-extrabold">
+                        {cfg.icon} {cfg.shortLabel}
+                      </div>
+                      <div
+                        className={`text-[11px] mt-0.5 leading-snug ${
+                          active ? 'text-teal-50' : 'text-slate-600'
+                        }`}
+                      >
+                        {cfg.description}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
@@ -356,6 +405,43 @@ export default function ExpenseEntryFormModal({
               ))}
             </div>
           </div>
+
+          {formType === 'out' && formCategory !== 'internal_transfer' && (
+            <div className="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 space-y-2">
+              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+                Nguồn tiền &amp; Trạng thái hoàn ứng *
+              </label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {(Object.keys(PAYMENT_SOURCE_CONFIG) as PaymentSource[]).map((src) => {
+                  const cfg = PAYMENT_SOURCE_CONFIG[src];
+                  const active = formPaymentSource === src;
+                  return (
+                    <button
+                      key={src}
+                      type="button"
+                      onClick={() => setFormPaymentSource(src)}
+                      className={`min-h-[48px] text-left p-2.5 rounded-xl border transition cursor-pointer ${
+                        active
+                          ? 'bg-teal-700 text-white border-teal-700 shadow-xs'
+                          : 'bg-white hover:bg-slate-100 text-slate-800 border-slate-200'
+                      }`}
+                    >
+                      <div className="text-xs font-extrabold">
+                        {cfg.icon} {cfg.shortLabel}
+                      </div>
+                      <div
+                        className={`text-[11px] mt-0.5 leading-snug ${
+                          active ? 'text-teal-50' : 'text-slate-600'
+                        }`}
+                      >
+                        {cfg.description}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
