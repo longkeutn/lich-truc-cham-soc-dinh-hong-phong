@@ -84,7 +84,7 @@ export const STORY_CINEMA_SCENES: StoryCinemaScene[] = [
     dayBadge: 'NGÀY 1 | 03:30 SÁNG 17/09/2026',
     title: 'Cơn bão giữa trời mưa lớn & tắc đường Hà Nội',
     subtitle:
-      'Đêm 17/09 trời mưa to liên tục tới tận sáng; sau 2 ca trực liên tiếp tại 477 Nguyễn Trãi (Hà Nội), Bố đau đầu dữ dội giữa lúc đường phố đông đúc tắc nghẽn.',
+      '03:30 sáng 17/09/2026, sau 2 ca trực liên tiếp tại cơ quan, Bố đau đầu dữ dội giữa lúc Hà Nội mưa to, đường phố đông đúc tắc nghẽn.',
     imageUrl: '/ky-niem/scene-01.jpg',
     audioUrl: '/ky-niem/audio/scene-01.mp3',
     tone: 'rose',
@@ -94,7 +94,7 @@ export const STORY_CINEMA_SCENES: StoryCinemaScene[] = [
     dayBadge: 'NGÀY 1 | 06:00 - 10:00 SÁNG 17/09/2026',
     title: 'Vượt mưa lớn & kẹt xe giành giật giờ vàng',
     subtitle:
-      '06:00 sáng, đồng nghiệp phát hiện bất thường và báo con gái cả cùng cơ quan. Giữa trời mưa lớn tắc đường, hơn 10:00 gia đình vượt khó đưa xe cấp cứu đón Bố tới BV ĐHYHN.',
+      'Sáng 17/09, đồng nghiệp phát hiện bất thường và báo con gái cả cùng cơ quan hỗ trợ sơ cứu. Giữa trời mưa lớn tắc đường, hơn 10:00 gia đình vượt khó đưa xe cấp cứu đón Bố tới BV ĐHYHN.',
     imageUrl: '/ky-niem/scene-02.jpg',
     audioUrl: '/ky-niem/audio/scene-02.mp3',
     tone: 'rose',
@@ -229,12 +229,12 @@ export const RECOVERY_STORY_MILESTONES: StoryMilestone[] = [
     pillarLabel: 'Cấp cứu kịp thời',
     highlightMetric: 'Mổ giải áp ngay giờ vàng',
     imageUrl: '/ky-niem/scene-02.jpg',
-    imageCaption: 'Sáng 17/09 tại Học viện Khoa học Xã hội (477 Nguyễn Trãi) - chuyến xe cấp cứu kịp thời đưa Bố tới BV Đại học Y Hà Nội.',
+    imageCaption: 'Sáng mưa lớn 17/09 - đồng nghiệp và con gái cả hỗ trợ Bố trước khi chuyến xe cấp cứu vượt kẹt xe đưa Bố tới BV Đại học Y Hà Nội.',
     audioUrl: '/ky-niem/audio/scene-02.mp3',
     story:
-      'Đêm sang sáng 17/09/2026, Hà Nội mưa to liên tục khiến đường phố đông đúc, tắc nghẽn nghiêm trọng. Khoảng 03h30 sáng, sau khi trực thay làm 2 ca làm việc liên tiếp tại Học viện Khoa học Xã hội (477 Nguyễn Trãi, Hà Nội), Bố bắt đầu thấy đau đầu dữ dội. Đến 06h00 sáng, một đồng nghiệp đi làm sớm phát hiện Bố có dấu hiệu bất thường đã kịp thời báo cho con gái cả làm cùng cơ quan. Sau khi sơ cứu và nằm nghỉ tại cơ quan, dù trời mưa to tắc đường gây rất nhiều khó khăn cho việc di chuyển, hơn 10h00 sáng gia đình đã gọi được xe cấp cứu đưa Bố tới Bệnh viện Đại học Y Hà Nội. Cơn tăng huyết áp cấp cứu vọt lên 194 mmHg đã gây xuất huyết não diện rộng ở bán cầu phải. Kíp phẫu thuật lập tức mở nắp sọ giải áp ngay trong giờ vàng, giành lại sự sống cho Bố và gửi mảnh xương sọ tự thân đi bảo quản nguyên vẹn tại Ngân hàng mô BV Việt Đức.',
+      'Đêm sang sáng 17/09/2026, Hà Nội mưa to liên tục khiến đường phố đông đúc, tắc nghẽn nghiêm trọng. Khoảng 03h30 sáng, sau khi trực thay làm 2 ca làm việc liên tiếp tại cơ quan, Bố bắt đầu thấy đau đầu dữ dội. Đến 06h00 sáng, đồng nghiệp phát hiện Bố có dấu hiệu bất thường đã kịp thời báo cho con gái cả làm cùng cơ quan. Sau khi sơ cứu và nằm nghỉ tại cơ quan, dù trời mưa to tắc đường gây rất nhiều khó khăn cho việc di chuyển, hơn 10h00 sáng gia đình đã gọi được xe cấp cứu đưa Bố tới Bệnh viện Đại học Y Hà Nội. Cơn tăng huyết áp cấp cứu vọt lên 194 mmHg đã gây xuất huyết não diện rộng ở bán cầu phải. Kíp phẫu thuật lập tức mở nắp sọ giải áp ngay trong giờ vàng, giành lại sự sống cho Bố và gửi mảnh xương sọ tự thân đi bảo quản nguyên vẹn tại Ngân hàng mô BV Việt Đức.',
     familyEffort:
-      'Từ đồng nghiệp đi làm sớm, con gái cả cùng cơ quan sơ cứu kịp thời đến cả đại gia đình gọi xe cấp cứu và túc trực ngoài phòng mổ ICU - tất cả đã phối hợp giữ bình tĩnh trong thời khắc sinh tử.',
+      'Nhờ sự hỗ trợ kịp thời của đồng nghiệp, con gái cả cùng cơ quan và cả đại gia đình gọi xe cấp cứu, túc trực ngoài phòng mổ - tất cả đã đồng lòng giữ bình tĩnh trong thời khắc sinh tử.',
     medicalDetails: [
       'MRI sọ não trước mổ: Khối máu tụ 46x68 mm thùy thái dương - đỉnh - chẩm phải, đẩy lệch đường giữa 9 mm sang trái.',
       'Can thiệp: Mở nắp sọ giải ép bán cầu phải, hút máu tụ não thất, đặt catheter đo áp lực nội sọ và miếng vá màng cứng sinh học.',
@@ -435,10 +435,10 @@ export const GRATITUDE_LIST: GratitudeItem[] = [
   },
   {
     id: 'grat-family',
-    title: 'Đồng nghiệp, Mẹ & Đại gia đình',
-    place: 'Học viện KHXH (477 Nguyễn Trãi) & Gia đình tại Hà Nội',
+    title: 'Quý đồng nghiệp, Mẹ & Đại gia đình',
+    place: 'Cơ quan & Gia đình tại Hà Nội',
     message:
-      'Cảm ơn người đồng nghiệp đi làm sớm sáng 17/09, cảm ơn Mẹ, các con, các cháu và họ hàng bạn bè đã luôn sát cánh, thức trắng đêm canh Bố và gửi trao yêu thương.',
+      'Trân trọng cảm ơn đồng nghiệp tại cơ quan đã kịp thời hỗ trợ trong buổi sáng ngày 17/09, cảm ơn Mẹ, các con, các cháu cùng họ hàng bạn bè đã luôn sát cánh, động viên và gửi trao yêu thương.',
     tone: 'amber',
   },
 ];
