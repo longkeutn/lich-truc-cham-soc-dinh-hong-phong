@@ -195,8 +195,10 @@ export default function RecoveryStoryTimeline() {
   const handleCopyShareLink = async () => {
     if (typeof window === 'undefined') return;
     const shareUrl = `${window.location.origin}/ky-niem`;
+    const shareText =
+      'Sau 77 ngày đầy thử thách (17/09 - 03/12/2026), Bố Đinh Hồng Phong đã ghép sọ thành công và bình an trở về nhà. Gia đình xin gửi tới mọi người cuốn nhật ký kỷ niệm nhỏ này như một lời cảm ơn sâu sắc vì đã luôn hỏi thăm, cầu chúc và đồng hành cùng Bố:';
     try {
-      await navigator.clipboard.writeText(shareUrl);
+      await navigator.clipboard.writeText(`${shareText}\n${shareUrl}`);
       setCopiedLink(true);
       setTimeout(() => setCopiedLink(false), 2600);
     } catch {

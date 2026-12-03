@@ -214,7 +214,7 @@ export function KyNiemInteractiveClient() {
     const shareUrl = typeof window !== 'undefined' ? window.location.href : '';
     const shareTitle = '77 Ngày Vượt Bão - Kỷ Niệm Hành Trình Phục Hồi Của Bố Đinh Hồng Phong';
     const shareText =
-      'Mời mọi người xem câu chuyện hồi phục kiên cường 77 ngày của Bố Đinh Hồng Phong (17/09 - 03/12/2026) tại Hà Nội.';
+      'Sau 77 ngày đầy thử thách (17/09 - 03/12/2026), Bố Đinh Hồng Phong đã ghép sọ thành công và bình an trở về nhà. Gia đình xin gửi tới mọi người cuốn nhật ký kỷ niệm nhỏ này như một lời cảm ơn sâu sắc vì đã luôn hỏi thăm, cầu chúc và đồng hành cùng Bố:';
 
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
       try {
@@ -227,8 +227,8 @@ export function KyNiemInteractiveClient() {
 
     if (typeof navigator !== 'undefined' && navigator.clipboard) {
       try {
-        await navigator.clipboard.writeText(shareUrl);
-        setCopiedToast('Đã sao chép đường link trang kỷ niệm - anh có thể dán gửi Zalo/Facebook ngay!');
+        await navigator.clipboard.writeText(`${shareText}\n${shareUrl}`);
+        setCopiedToast('Đã sao chép lời dẫn + link trang kỷ niệm để anh dán gửi Zalo ngay!');
         setTimeout(() => setCopiedToast(''), 3500);
         return;
       } catch {
@@ -336,7 +336,7 @@ export function KyNiemInteractiveClient() {
                 77 Ngày Vượt Bão Của Bố Đinh Hồng Phong
               </h1>
               <p className="text-sm sm:text-lg text-slate-200 leading-relaxed">
-                Từ rạng sáng biến cố ngày 17/09 tại Học viện Khoa học Xã hội, ca mổ giải áp giờ vàng tại Bệnh viện Đại học Y Hà Nội, những bước chân đầu tiên tại Viện 108, đến ca ghép sọ tự thân thành công và ngày Bố trở về trong vòng tay đại gia đình.
+                Từ rạng sáng biến cố mưa lớn ngày 17/09, ca mổ giải áp giờ vàng tại Bệnh viện Đại học Y Hà Nội, những bước chân đầu tiên tại Viện 108, đến ca ghép sọ tự thân thành công và ngày Bố bình an trở về trong vòng tay đại gia đình.
               </p>
             </div>
 
