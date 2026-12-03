@@ -102,9 +102,9 @@ export const STORY_CINEMA_SCENES: StoryCinemaScene[] = [
   {
     id: 'scene-03',
     dayBadge: 'NGÀY 1 - 3 | 17/09 - 19/09/2026',
-    title: 'Ca mổ giờ vàng & những ngày nín thở ngoài ICU',
+    title: 'Ca mổ giờ vàng & những giờ phút lo âu bên ngoài phòng mổ',
     subtitle:
-      'Huyết áp 194 mmHg gây xuất huyết não - mổ giải áp giờ vàng, gửi mảnh sọ tự thân tại Ngân hàng mô Việt Đức. Ngày 19/09 đường giữa não cân đối trở lại.',
+      'Huyết áp 194 mmHg gây xuất huyết não - mổ giải áp giờ vàng, gửi xương sọ BV Việt Đức. Bên ngoài phòng mổ, Mẹ và các con lặng lẽ chờ đợi.',
     imageUrl: '/ky-niem/scene-03.jpg',
     audioUrl: '/ky-niem/audio/scene-03.mp3',
     tone: 'rose',
@@ -250,7 +250,7 @@ export const RECOVERY_STORY_MILESTONES: StoryMilestone[] = [
     pillarLabel: 'Tín hiệu hồi sinh',
     highlightMetric: 'Đường giữa não cân đối lại',
     imageUrl: '/ky-niem/scene-03.jpg',
-    imageCaption: 'Ngoài ô kính phòng Hồi sức tích cực BV Đại học Y Hà Nội - Mẹ và các con đứng sát bên nhau lặng lẽ cầu nguyện cho Bố.',
+    imageCaption: 'Bên ngoài phòng mổ Bệnh viện Đại học Y Hà Nội - Mẹ và các con lặng lẽ ngồi chờ, đồng lòng lo lắng cho Bố trong thời khắc sinh tử.',
     audioUrl: '/ky-niem/audio/scene-03.mp3',
     story:
       'Hai ngày đầu tại phòng Hồi sức tích cực, Bố hôn mê sâu, thở máy hoàn toàn và nuôi dưỡng qua sonde dạ dày. Đến ngày 19/09, kết quả chụp CT kiểm tra mang lại tia sáng đầu tiên: đường giữa não của Bố đã cân đối trở lại, nguy cơ tụt não đe dọa tính mạng chính thức được đẩy lùi. Quan sát qua kính thăm bệnh, tay phải Bố đã nắm mở chặt được.',
