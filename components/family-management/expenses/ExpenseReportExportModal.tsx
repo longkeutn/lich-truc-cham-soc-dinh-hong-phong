@@ -218,38 +218,50 @@ export default function ExpenseReportExportModal({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
                 <div className="text-[11px] font-bold text-emerald-800 uppercase">
-                  1. Tổng Thu Vào Quỹ
+                  1. Đóng Góp Vào Quỹ
                 </div>
                 <div className="text-sm sm:text-base font-extrabold text-emerald-700 mt-0.5">
-                  +{formatVND(reportData.rIn)}
+                  +{formatVND(reportData.rContribIn)}
                 </div>
+                {reportData.rRefundIn > 0 && (
+                  <div className="text-[11px] text-cyan-800 font-semibold mt-0.5">
+                    + {formatVND(reportData.rRefundIn)} hoàn tạm ứng / BHYT
+                  </div>
+                )}
               </div>
               <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200">
                 <div className="text-[11px] font-bold text-rose-800 uppercase">
-                  2. Tổng Chi Điều Trị
+                  2. Chi Điều Trị Thực Tế
                 </div>
                 <div className="text-sm sm:text-base font-extrabold text-rose-700 mt-0.5">
                   -{formatVND(reportData.rOut)}
                 </div>
+                {reportData.rRefundIn > 0 && (
+                  <div className="text-[11px] text-slate-600 mt-0.5">
+                    Tạm chi {formatVND(reportData.rGrossOut)} - Hoàn {formatVND(reportData.rRefundIn)}
+                  </div>
+                )}
               </div>
               <div className="p-2.5 rounded-xl bg-amber-50/70 border border-amber-200">
                 <div className="text-[11px] font-bold text-slate-700 uppercase">
-                  3. Số Dư Quỹ Hiện Tại
+                  3. Tiền Quỹ Chung Còn
                 </div>
                 <div
                   className={
                     'text-sm sm:text-base font-extrabold mt-0.5 ' +
-                    (reportData.rNetOverallBalance >= 0 ? 'text-teal-700' : 'text-amber-800')
+                    (reportData.rCashFundBalance >= 0 ? 'text-teal-700' : 'text-amber-800')
                   }
                 >
-                  {reportData.rNetOverallBalance >= 0
-                    ? '+' + formatVND(reportData.rNetOverallBalance)
-                    : '-' + formatVND(Math.abs(reportData.rNetOverallBalance))}
+                  {reportData.rCashFundBalance >= 0
+                    ? '+' + formatVND(reportData.rCashFundBalance)
+                    : '-' + formatVND(Math.abs(reportData.rCashFundBalance))}
                 </div>
                 <div className="text-[11px] text-slate-600 mt-0.5">
-                  {reportData.rNetOverallBalance >= 0
-                    ? 'Còn trong quỹ chăm sóc Bố'
-                    : 'Chi đang vượt thu (người giữ sổ tạm bù)'}
+                  {reportData.rPendingReimburse > 0
+                    ? `Nợ hoàn ứng: ${formatVND(reportData.rPendingReimburse)}`
+                    : reportData.rCashFundBalance >= 0
+                      ? 'Còn trong quỹ chăm sóc Bố'
+                      : 'Chi đang vượt thu'}
                 </div>
               </div>
             </div>
@@ -263,7 +275,10 @@ export default function ExpenseReportExportModal({
               <div className="grid grid-cols-2 gap-1.5 text-xs">
                 {(Object.keys(CATEGORY_CONFIG) as ExpenseCategory[])
                   .filter(
-                    (c) => CATEGORY_CONFIG[c].type === 'out' && (reportData.rCat[c] || 0) > 0
+                    (c) =>
+                      CATEGORY_CONFIG[c].type === 'out' &&
+                      c !== 'internal_transfer' &&
+                      (reportData.rCat[c] || 0) > 0
                   )
                   .map((c) => (
                     <div

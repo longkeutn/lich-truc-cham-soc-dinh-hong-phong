@@ -260,14 +260,19 @@ export type ExpenseCategory =
   | 'nutrition_diaper'  // Dinh dưỡng & Bỉm sữa
   | 'transport'         // Xe cộ & Vận chuyển
   | 'care_service'      // Dịch vụ chăm sóc & Tập PHCN
+  | 'internal_transfer' // Chuyển tiền nội bộ giữa các người giữ quỹ
   | 'other_expense'     // Chi phí khác
   // Danh mục Khoản Thu ('in')
   | 'family_contrib'    // Gia đình chuyển vào quỹ
-  | 'insurance_support' // BHYT / Bảo hiểm thanh toán
+  | 'insurance_support' // Hoàn trả tạm ứng / BHYT thanh toán
   | 'visitation_gift'   // Tiền thăm hỏi hỗ trợ
   | 'other_income';     // Khoản thu khác
 
-export type PaymentSource = 'fund_or_advance' | 'direct_member' | 'advance_reimbursed';
+export type PaymentSource =
+  | 'fund_or_advance'
+  | 'direct_member'
+  | 'advance_reimbursed'
+  | 'advance_settled';
 
 export interface ExpenseEntry {
   id: string;

@@ -39,7 +39,7 @@ export default function ExpenseOverviewCards({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5 min-w-0">
               <span className="text-xs font-bold text-slate-600 uppercase tracking-wider truncate">
-                1. Tổng Thu Vào Quỹ
+                1. Tiền Đóng Góp Quỹ
               </span>
               <button
                 type="button"
@@ -55,14 +55,19 @@ export default function ExpenseOverviewCards({
             </span>
           </div>
           <div className="text-xl sm:text-2xl font-extrabold text-emerald-700 mt-1.5">
-            +{formatVND(stats.totalIn)}
+            +{formatVND(stats.totalContribIn)}
           </div>
           <p className="text-xs text-slate-600 mt-1">
-            Gia đình đóng góp, thăm hỏi &amp; BHYT ({stats.inCount} khoản)
+            Gia đình đóng góp, thăm hỏi ({stats.contribInCount} khoản)
+            {stats.totalRefundIn > 0 && (
+              <span className="block text-cyan-800 font-bold mt-0.5">
+                + {formatVND(stats.totalRefundIn)} hoàn tạm ứng / BHYT
+              </span>
+            )}
           </p>
           {activeCardInfo === 1 && (
             <div className="mt-2.5 pt-2 border-t border-emerald-100 text-xs text-emerald-950 bg-emerald-50/70 p-2.5 rounded-xl leading-relaxed">
-              💡 <strong>Cách tính:</strong> Tổng các khoản mọi người gửi vào quỹ chăm sóc Bố, kể cả tiền BHYT và hỗ trợ nhận về.
+              💡 <strong>Cách tính:</strong> Tổng tiền gia đình và người thân đóng góp thực sự vào quỹ. Tiền hoàn trả tạm ứng/BHYT từ bệnh viện được tách riêng để không làm phình số đóng góp.
             </div>
           )}
         </div>
@@ -72,7 +77,7 @@ export default function ExpenseOverviewCards({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5 min-w-0">
               <span className="text-xs font-bold text-slate-600 uppercase tracking-wider truncate">
-                2. Tổng Chi Điều Trị
+                2. Chi Điều Trị Thực Tế
               </span>
               <button
                 type="button"
@@ -91,11 +96,16 @@ export default function ExpenseOverviewCards({
             -{formatVND(stats.totalOut)}
           </div>
           <p className="text-xs text-slate-600 mt-1">
-            Viện phí, thuốc men, thiết bị, chăm sóc ({stats.outCount} khoản)
+            Sau khi trừ hoàn tạm ứng / BHYT ({stats.outCount} khoản chi)
+            {stats.totalRefundIn > 0 && (
+              <span className="block text-slate-600 font-semibold mt-0.5">
+                Tổng tạm chi {formatVND(stats.grossOut)} - Hoàn {formatVND(stats.totalRefundIn)}
+              </span>
+            )}
           </p>
           {activeCardInfo === 2 && (
             <div className="mt-2.5 pt-2 border-t border-rose-100 text-xs text-rose-950 bg-rose-50/70 p-2.5 rounded-xl leading-relaxed">
-              💡 <strong>Cách tính:</strong> Toàn bộ chi phí lo cho Bố, dù là chi từ quỹ chung hay do một thành viên trực tiếp đi thanh toán.
+              💡 <strong>Cách tính:</strong> Chi phí chữa bệnh thực tế (gồm cả khoản chi từ quỹ và khoản thành viên tự ứng trước), đã tự động trừ phần tiền thừa tạm ứng/BHYT nhận lại từ bệnh viện và loại bỏ khoản chuyển quỹ nội bộ.
             </div>
           )}
         </div>
@@ -104,13 +114,13 @@ export default function ExpenseOverviewCards({
         <div
           className={
             'bg-white rounded-2xl border p-4 shadow-2xs ' +
-            (stats.netOverallBalance >= 0 ? 'border-teal-200' : 'border-amber-300 bg-amber-50/40')
+            (stats.cashFundBalance >= 0 ? 'border-teal-200' : 'border-amber-300 bg-amber-50/40')
           }
         >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5 min-w-0">
               <span className="text-xs font-bold text-slate-700 uppercase tracking-wider truncate">
-                3. Số Dư Quỹ Hiện Tại
+                3. Tiền Quỹ Chung Còn
               </span>
               <button
                 type="button"
@@ -124,7 +134,7 @@ export default function ExpenseOverviewCards({
             <span
               className={
                 'p-1.5 rounded-lg shrink-0 ml-1 ' +
-                (stats.netOverallBalance >= 0
+                (stats.cashFundBalance >= 0
                   ? 'bg-teal-50 text-teal-700'
                   : 'bg-amber-100 text-amber-800')
               }
@@ -135,23 +145,36 @@ export default function ExpenseOverviewCards({
           <div
             className={
               'text-xl sm:text-2xl font-extrabold mt-1.5 ' +
-              (stats.netOverallBalance >= 0 ? 'text-teal-700' : 'text-amber-800')
+              (stats.cashFundBalance >= 0 ? 'text-teal-700' : 'text-amber-800')
             }
           >
-            {stats.netOverallBalance >= 0
-              ? '+' + formatVND(stats.netOverallBalance)
-              : '-' + formatVND(Math.abs(stats.netOverallBalance))}
+            {stats.cashFundBalance >= 0
+              ? '+' + formatVND(stats.cashFundBalance)
+              : '-' + formatVND(Math.abs(stats.cashFundBalance))}
           </div>
           <p className="text-xs text-slate-600 mt-1">
-            {stats.netOverallBalance >= 0
-              ? 'Số tiền hiện còn trong quỹ chăm sóc Bố'
-              : 'Chi đang vượt thu ' +
-                formatVND(Math.abs(stats.netOverallBalance)) +
-                ' - người giữ sổ tạm bù'}
+            {stats.pendingReimbursementTotal > 0 ? (
+              <>
+                <span className="block text-amber-800 font-bold">
+                  ⏳ Nợ hoàn ứng: {formatVND(stats.pendingReimbursementTotal)}
+                </span>
+                <span className="block mt-0.5">
+                  Số dư ròng sau hoàn ứng:{' '}
+                  <strong>
+                    {stats.netOverallBalance >= 0 ? '+' : '-'}
+                    {formatVND(Math.abs(stats.netOverallBalance))}
+                  </strong>
+                </span>
+              </>
+            ) : stats.cashFundBalance >= 0 ? (
+              'Tiền mặt thực tế còn trong Quỹ chăm sóc Bố'
+            ) : (
+              'Chi quỹ đang vượt thu ' + formatVND(Math.abs(stats.cashFundBalance))
+            )}
           </p>
           {activeCardInfo === 3 && (
             <div className="mt-2.5 pt-2 border-t border-amber-200 text-xs text-amber-950 bg-amber-50/70 p-2.5 rounded-xl leading-relaxed">
-              💡 <strong>Cách tính:</strong> Ô 1 (Tổng thu) trừ Ô 2 (Tổng chi). Khi số dư âm nghĩa là chi đang nhiều hơn số tiền đã gửi vào quỹ; phần chênh lệch do người giữ sổ tạm lo trước và bù lại khi có thêm đóng góp.
+              💡 <strong>Cách tính:</strong> (Đóng góp + Hoàn trả) trừ đi các khoản đã chi trực tiếp từ Quỹ. Các khoản thành viên tự ứng tiền túi chưa hoàn KHÔNG bị trừ nhầm vào tiền mặt Quỹ chung.
             </div>
           )}
         </div>
@@ -161,7 +184,7 @@ export default function ExpenseOverviewCards({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5 min-w-0">
               <span className="text-xs font-bold text-slate-700 uppercase tracking-wider truncate">
-                4. Người Trực Tiếp Chi Trả
+                4. Ứng Trước &amp; Thanh Toán
               </span>
               <button
                 type="button"
@@ -176,6 +199,26 @@ export default function ExpenseOverviewCards({
               <User className="w-4 h-4" />
             </span>
           </div>
+          {stats.pendingReimbursementList.length > 0 && (
+            <div className="mt-1.5 space-y-1">
+              {stats.pendingReimbursementList.map((p) => (
+                <button
+                  key={'pending-' + p.name}
+                  type="button"
+                  onClick={() => onSelectPersonFilter(p.name)}
+                  className="w-full min-h-[48px] text-left bg-amber-50 hover:bg-amber-100/80 border border-amber-200 rounded-xl px-2.5 py-1.5 cursor-pointer"
+                  title="Bấm để lọc và đánh dấu hoàn tiền các khoản này"
+                >
+                  <span className="text-xs sm:text-sm font-extrabold text-amber-950">
+                    ⏳ Cần hoàn {p.name}: {formatVND(p.amount)}
+                  </span>
+                  <span className="block text-[11px] text-amber-800 font-semibold">
+                    {p.count} khoản ứng trước chưa hoàn
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
           {stats.outPayerList.length === 0 ? (
             <p className="text-xs text-slate-600 mt-2">
               Chưa ghi tên ai trực tiếp thanh toán. Khi ghi khoản chi, bạn có thể chọn tên để tiện nhớ.
@@ -187,14 +230,14 @@ export default function ExpenseOverviewCards({
                   key={p.name}
                   type="button"
                   onClick={() => onSelectPersonFilter(p.name)}
-                  className="w-full min-h-[48px] text-left hover:bg-slate-50 rounded-xl px-2 py-1.5 cursor-pointer"
+                  className="w-full min-h-[44px] text-left hover:bg-slate-50 rounded-xl px-2 py-1 cursor-pointer"
                   title="Bấm để xem các khoản này"
                 >
-                  <span className="text-sm font-extrabold text-slate-900">
+                  <span className="text-xs sm:text-sm font-extrabold text-slate-900">
                     {p.name}: {formatVND(p.amount)}
                   </span>
-                  <span className="block text-xs text-slate-600">
-                    {p.count} khoản trực tiếp thanh toán
+                  <span className="block text-[11px] text-slate-600">
+                    {p.count} khoản trực tiếp đi chi/ứng
                   </span>
                 </button>
               ))}
@@ -202,7 +245,7 @@ export default function ExpenseOverviewCards({
           )}
           {activeCardInfo === 4 && (
             <div className="mt-2.5 pt-2 border-t border-slate-100 text-xs text-slate-800 bg-slate-50 p-2.5 rounded-xl leading-relaxed">
-              💡 <strong>Ý nghĩa:</strong> Chỉ để ghi nhớ ai đã đứng ra đóng/mua các khoản này. Số tiền đã nằm trong Tổng chi (Ô 2) nên không cộng thêm. Bấm vào tên để xem chi tiết.
+              💡 <strong>Ý nghĩa:</strong> Tách rõ ai đang tự bỏ tiền túi ứng trước (cần hoàn lại) và ai đứng ra cầm tiền quỹ đi thanh toán. Bấm vào tên để xem chi tiết.
             </div>
           )}
         </div>
@@ -269,7 +312,7 @@ export default function ExpenseOverviewCards({
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {(Object.keys(CATEGORY_CONFIG) as ExpenseCategory[])
-                    .filter((cat) => CATEGORY_CONFIG[cat].type === 'out')
+                    .filter((cat) => CATEGORY_CONFIG[cat].type === 'out' && cat !== 'internal_transfer')
                     .map((cat) => {
                       const val = stats.byCategory[cat] || 0;
                       if (val === 0) return null;
@@ -299,11 +342,11 @@ export default function ExpenseOverviewCards({
             <div className="space-y-4">
               <div>
                 <h3 className="text-xs font-extrabold text-slate-600 uppercase tracking-wider mb-2.5">
-                  🌱 Đóng góp &amp; Nguồn thu vào Quỹ (+{formatVND(stats.totalIn)})
+                  🌱 Đóng góp vào Quỹ (+{formatVND(stats.totalContribIn)})
                 </h3>
                 {stats.inContributorList.length === 0 ? (
                   <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/70 text-xs text-slate-600">
-                    Chưa có khoản thu nào.
+                    Chưa có khoản đóng góp nào.
                   </div>
                 ) : (
                   <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
@@ -325,11 +368,22 @@ export default function ExpenseOverviewCards({
                     ))}
                   </div>
                 )}
+                {stats.totalRefundIn > 0 && (
+                  <div className="mt-3 p-3 rounded-xl bg-cyan-50/70 border border-cyan-200/80 space-y-1">
+                    <div className="flex items-center justify-between text-xs font-extrabold text-cyan-900">
+                      <span>🛡️ Hoàn trả tạm ứng / BHYT nhận về</span>
+                      <span>+{formatVND(stats.totalRefundIn)}</span>
+                    </div>
+                    <p className="text-[11px] text-cyan-800">
+                      Đã trừ trực tiếp vào Chi phí điều trị thực tế (Ô 2) và cộng lại vào Tiền Quỹ chung (Ô 3).
+                    </p>
+                  </div>
+                )}
               </div>
 
               <div className="pt-3 border-t border-slate-100">
                 <h3 className="text-xs font-extrabold text-slate-600 uppercase tracking-wider mb-2.5">
-                  🤝 Ghi nhận người trực tiếp đi thanh toán (-{formatVND(stats.totalOut)})
+                  🤝 Ghi nhận người trực tiếp đi chi/ứng (Tổng tạm chi -{formatVND(stats.grossOut)})
                 </h3>
                 <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
                   {stats.outPayerList.map((p) => (

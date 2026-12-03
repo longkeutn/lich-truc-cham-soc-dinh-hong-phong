@@ -172,6 +172,7 @@ export default function ExpenseSecurityWrapper({
         filterPerson={filterPerson}
         onChangeFilterPerson={setFilterPerson}
         onEditEntry={openEditForm}
+        onSaveExpense={onSaveExpense}
         onDeleteEntry={onDeleteExpense}
         showToast={showToast}
       />

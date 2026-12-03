@@ -3,8 +3,62 @@ import type {
   ExpenseEntry,
   ExpenseStage,
   ExpenseType,
+  PaymentSource,
 } from '@/lib/types';
 import { getVietnamDateStr, normalizeDateStr } from '@/lib/config';
+
+// Expense tracker accounting utilities (fund balance, refunds, member advances)
+export const PAYMENT_SOURCE_CONFIG: Record<
+  PaymentSource,
+  {
+    label: string;
+    shortLabel: string;
+    icon: string;
+    badgeClass: string;
+    description: string;
+  }
+> = {
+  fund_or_advance: {
+    label: 'Chi từ Quỹ chung',
+    shortLabel: 'Từ Quỹ chung',
+    icon: '💼',
+    badgeClass: 'bg-slate-100 text-slate-700 border-slate-200',
+    description: 'Tiền rút trực tiếp từ Quỹ chăm sóc Bố (hoặc người giữ quỹ chi)',
+  },
+  direct_member: {
+    label: 'Thành viên ứng tiền túi (Chưa hoàn)',
+    shortLabel: 'Ứng trước - Chưa hoàn',
+    icon: '🙋',
+    badgeClass: 'bg-amber-50 text-amber-900 border-amber-300',
+    description: 'Thành viên tự bỏ tiền túi trả trước; Quỹ chung chưa hoàn lại khoản này',
+  },
+  advance_reimbursed: {
+    label: 'Ứng trước (Đã hoàn từ Quỹ)',
+    shortLabel: 'Đã hoàn từ Quỹ',
+    icon: '✅',
+    badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+    description: 'Thành viên đã ứng trước và Quỹ chung đã thanh toán hoàn lại đủ',
+  },
+  advance_settled: {
+    label: 'Đối trừ tiền Tạm ứng (Không trừ quỹ)',
+    shortLabel: 'Đối trừ tạm ứng',
+    icon: '🧾',
+    badgeClass: 'bg-indigo-50 text-indigo-800 border-indigo-200',
+    description: 'Ghi nhận bảng kê/hóa đơn đã khấu trừ từ tiền tạm ứng trước đó, không trừ quỹ lần 2',
+  },
+};
+
+export function normalizePaymentSource(src?: PaymentSource | string): PaymentSource {
+  if (
+    src === 'direct_member' ||
+    src === 'advance_reimbursed' ||
+    src === 'advance_settled' ||
+    src === 'fund_or_advance'
+  ) {
+    return src;
+  }
+  return 'fund_or_advance';
+}
 
 export const STAGE_CONFIG: Record<
   ExpenseStage,
@@ -115,6 +169,16 @@ export const CATEGORY_CONFIG: Record<
       'Dịch vụ điều dưỡng chăm sóc tại nhà',
     ],
   },
+  internal_transfer: {
+    label: 'Chuyển quỹ nội bộ (Không tính chi)',
+    icon: '🔄',
+    type: 'out',
+    badgeClass: 'bg-sky-50 text-sky-800 border-sky-200',
+    suggestions: [
+      'Chuyển tiền mặt giữa các thành viên giữ quỹ',
+      'Bàn giao tiền quỹ chăm sóc Bố',
+    ],
+  },
   other_expense: {
     label: 'Chi phí khác',
     icon: '📦',
@@ -137,11 +201,12 @@ export const CATEGORY_CONFIG: Record<
     ],
   },
   insurance_support: {
-    label: 'BHYT / Bảo hiểm thanh toán',
+    label: 'Hoàn trả tạm ứng / BHYT',
     icon: '🛡️',
     type: 'in',
     badgeClass: 'bg-cyan-50 text-cyan-800 border-cyan-200',
     suggestions: [
+      'Hoàn trả tiền thừa tạm ứng viện phí',
       'Tiền hoàn trả viện phí BHYT',
       'Khoản chi trả từ bảo hiểm y tế',
     ],
@@ -237,24 +302,40 @@ export async function compressReceiptImage(file: File): Promise<string> {
 
 export interface ExpenseComputedStats {
   totalIn: number;
+  totalContribIn: number;
+  totalRefundIn: number;
   totalOut: number;
+  grossOut: number;
+  cashFundOut: number;
+  cashFundBalance: number;
+  pendingReimbursementTotal: number;
   netOverallBalance: number;
   inCount: number;
+  contribInCount: number;
+  refundInCount: number;
   outCount: number;
   sharedFundOut: number;
   sharedFundCount: number;
   namedPayerOut: number;
+  internalTransferTotal: number;
   byStage: Record<ExpenseStage, number>;
   byCategory: Partial<Record<ExpenseCategory, number>>;
   inContributorList: { name: string; amount: number; count: number }[];
+  refundInList: { name: string; amount: number; count: number }[];
   outPayerList: { name: string; amount: number; count: number }[];
+  pendingReimbursementList: { name: string; amount: number; count: number }[];
   allPersonNames: string[];
 }
 
-export function computeExpenseStats(expenses: ExpenseEntry[]): ExpenseComputedStats {
-  let totalIn = 0;
-  let totalOut = 0;
-  let inCount = 0;
+function aggregateExpenseLedger(expenses: ExpenseEntry[]) {
+  let totalContribIn = 0;
+  let totalRefundIn = 0;
+  let contribInCount = 0;
+  let refundInCount = 0;
+  let grossOut = 0;
+  let cashFundOut = 0;
+  let pendingReimbursementTotal = 0;
+  let internalTransferTotal = 0;
   let outCount = 0;
   let sharedFundOut = 0;
   let sharedFundCount = 0;
@@ -267,82 +348,150 @@ export function computeExpenseStats(expenses: ExpenseEntry[]): ExpenseComputedSt
   };
   const byCategory: Partial<Record<ExpenseCategory, number>> = {};
   const byInContributor: Record<string, { amount: number; count: number }> = {};
+  const byRefundIn: Record<string, { amount: number; count: number }> = {};
   const byOutPayer: Record<string, { amount: number; count: number }> = {};
+  const byPendingReimburse: Record<string, { amount: number; count: number }> = {};
 
   for (const item of expenses) {
     const amt = Number(item.amount) || 0;
+    const stg: ExpenseStage =
+      item.stage === 'emergency' || item.stage === 'rehab_hospital' || item.stage === 'home_care'
+        ? item.stage
+        : 'emergency';
+
     if (item.type === 'in') {
-      totalIn += amt;
-      inCount++;
       const contributor = (item.personName || 'Quỹ gia đình / Khác').trim();
-      if (!byInContributor[contributor]) {
-        byInContributor[contributor] = { amount: 0, count: 0 };
-      }
-      byInContributor[contributor].amount += amt;
-      byInContributor[contributor].count += 1;
-    } else {
-      totalOut += amt;
-      outCount++;
-      const stg = item.stage || 'home_care';
-      byStage[stg] = (byStage[stg] || 0) + amt;
-
-      const cat = item.category || 'other_expense';
-      byCategory[cat] = (byCategory[cat] || 0) + amt;
-
-      const rawPayer = (item.personName || '').trim();
-      if (rawPayer) {
-        namedPayerOut += amt;
-        if (!byOutPayer[rawPayer]) {
-          byOutPayer[rawPayer] = { amount: 0, count: 0 };
-        }
-        byOutPayer[rawPayer].amount += amt;
-        byOutPayer[rawPayer].count += 1;
+      if (item.category === 'insurance_support') {
+        totalRefundIn += amt;
+        refundInCount++;
+        if (!byRefundIn[contributor]) byRefundIn[contributor] = { amount: 0, count: 0 };
+        byRefundIn[contributor].amount += amt;
+        byRefundIn[contributor].count += 1;
+        // Giảm trừ hoàn trả tạm ứng vào giai đoạn & viện phí tương ứng
+        byStage[stg] = (byStage[stg] || 0) - amt;
+        byCategory.hospital_fee = (byCategory.hospital_fee || 0) - amt;
       } else {
-        sharedFundOut += amt;
-        sharedFundCount += 1;
+        totalContribIn += amt;
+        contribInCount++;
+        if (!byInContributor[contributor]) byInContributor[contributor] = { amount: 0, count: 0 };
+        byInContributor[contributor].amount += amt;
+        byInContributor[contributor].count += 1;
       }
+      continue;
+    }
+
+    // Khoản chi (type === 'out')
+    const cat = item.category || 'other_expense';
+    const paySrc = normalizePaymentSource(item.paymentSource);
+
+    if (cat === 'internal_transfer') {
+      internalTransferTotal += amt;
+      continue;
+    }
+
+    if (paySrc === 'advance_settled') {
+      // Đối chiếu bảng kê từ tiền tạm ứng đã chi: không tính vào dòng tiền quỹ và tổng chi lần 2
+      continue;
+    }
+
+    outCount++;
+    grossOut += amt;
+    byStage[stg] = (byStage[stg] || 0) + amt;
+    byCategory[cat] = (byCategory[cat] || 0) + amt;
+
+    if (paySrc === 'direct_member') {
+      pendingReimbursementTotal += amt;
+      const memberName = (item.personName || 'Thành viên ứng trước').trim();
+      if (!byPendingReimburse[memberName]) byPendingReimburse[memberName] = { amount: 0, count: 0 };
+      byPendingReimburse[memberName].amount += amt;
+      byPendingReimburse[memberName].count += 1;
+    } else {
+      cashFundOut += amt;
+    }
+
+    const rawPayer = (item.personName || '').trim();
+    if (rawPayer) {
+      namedPayerOut += amt;
+      if (!byOutPayer[rawPayer]) byOutPayer[rawPayer] = { amount: 0, count: 0 };
+      byOutPayer[rawPayer].amount += amt;
+      byOutPayer[rawPayer].count += 1;
+    } else {
+      sharedFundOut += amt;
+      sharedFundCount += 1;
     }
   }
 
-  const netOverallBalance = totalIn - totalOut;
-  const inContributorList = Object.entries(byInContributor)
-    .map(([name, val]) => ({ name, ...val }))
-    .sort((a, b) => b.amount - a.amount);
+  // Giữ các nhóm giai đoạn/danh mục không âm sau khi đối trừ hoàn trả
+  (Object.keys(byStage) as ExpenseStage[]).forEach((s) => {
+    if (byStage[s] < 0) byStage[s] = 0;
+  });
+  (Object.keys(byCategory) as ExpenseCategory[]).forEach((c) => {
+    if ((byCategory[c] || 0) < 0) byCategory[c] = 0;
+  });
 
-  const outPayerList = Object.entries(byOutPayer)
-    .map(([name, val]) => ({ name, ...val }))
-    .sort((a, b) => b.amount - a.amount);
+  const netTreatmentOut = grossOut - totalRefundIn;
+  const cashFundBalance = totalContribIn + totalRefundIn - cashFundOut;
+  const netOverallBalance = cashFundBalance - pendingReimbursementTotal;
 
-  const allPersonNames = Array.from(
-    new Set([...Object.keys(byOutPayer), ...Object.keys(byInContributor)])
-  );
+  const toSortedList = (map: Record<string, { amount: number; count: number }>) =>
+    Object.entries(map)
+      .map(([name, val]) => ({ name, ...val }))
+      .sort((a, b) => b.amount - a.amount);
 
   return {
-    totalIn,
-    totalOut,
+    totalIn: totalContribIn + totalRefundIn,
+    totalContribIn,
+    totalRefundIn,
+    totalOut: netTreatmentOut,
+    grossOut,
+    cashFundOut,
+    cashFundBalance,
+    pendingReimbursementTotal,
     netOverallBalance,
-    inCount,
+    inCount: contribInCount + refundInCount,
+    contribInCount,
+    refundInCount,
     outCount,
     sharedFundOut,
     sharedFundCount,
     namedPayerOut,
+    internalTransferTotal,
     byStage,
     byCategory,
-    inContributorList,
-    outPayerList,
-    allPersonNames,
+    inContributorList: toSortedList(byInContributor),
+    refundInList: toSortedList(byRefundIn),
+    outPayerList: toSortedList(byOutPayer),
+    pendingReimbursementList: toSortedList(byPendingReimburse),
+    allPersonNames: Array.from(
+      new Set([
+        ...Object.keys(byOutPayer),
+        ...Object.keys(byInContributor),
+        ...Object.keys(byRefundIn),
+        ...Object.keys(byPendingReimburse),
+      ])
+    ),
   };
+}
+
+export function computeExpenseStats(expenses: ExpenseEntry[]): ExpenseComputedStats {
+  return aggregateExpenseLedger(expenses);
 }
 
 export interface ExpenseReportData {
   list: ExpenseEntry[];
   rIn: number;
+  rContribIn: number;
+  rRefundIn: number;
   rOut: number;
+  rGrossOut: number;
+  rCashFundBalance: number;
+  rPendingReimburse: number;
   rNetOverallBalance: number;
   rStage: Record<ExpenseStage, number>;
   rCat: Partial<Record<ExpenseCategory, number>>;
   rInList: { name: string; amount: number }[];
   rOutPayerList: { name: string; amount: number; count: number }[];
+  rPendingList: { name: string; amount: number; count: number }[];
 }
 
 export function computeReportData(
@@ -354,49 +503,23 @@ export function computeReportData(
       ? expenses
       : expenses.filter((e) => e.stage === reportStageFilter);
 
-  let rIn = 0;
-  let rOut = 0;
-  const rStage: Record<ExpenseStage, number> = {
-    emergency: 0,
-    rehab_hospital: 0,
-    home_care: 0,
-  };
-  const rCat: Partial<Record<ExpenseCategory, number>> = {};
-  const rInByPerson: Record<string, number> = {};
-  const rOutByPerson: Record<string, { amount: number; count: number }> = {};
-
-  for (const item of list) {
-    const amt = Number(item.amount) || 0;
-    if (item.type === 'in') {
-      rIn += amt;
-      const p = (item.personName || 'Quỹ gia đình').trim();
-      rInByPerson[p] = (rInByPerson[p] || 0) + amt;
-    } else {
-      rOut += amt;
-      rStage[item.stage || 'home_care'] += amt;
-      rCat[item.category || 'other_expense'] = (rCat[item.category || 'other_expense'] || 0) + amt;
-      const payer = (item.personName || '').trim();
-      if (payer) {
-        if (!rOutByPerson[payer]) rOutByPerson[payer] = { amount: 0, count: 0 };
-        rOutByPerson[payer].amount += amt;
-        rOutByPerson[payer].count += 1;
-      }
-    }
-  }
+  const agg = aggregateExpenseLedger(list);
 
   return {
     list,
-    rIn,
-    rOut,
-    rNetOverallBalance: rIn - rOut,
-    rStage,
-    rCat,
-    rInList: Object.entries(rInByPerson)
-      .map(([name, amount]) => ({ name, amount }))
-      .sort((a, b) => b.amount - a.amount),
-    rOutPayerList: Object.entries(rOutByPerson)
-      .map(([name, val]) => ({ name, ...val }))
-      .sort((a, b) => b.amount - a.amount),
+    rIn: agg.totalContribIn,
+    rContribIn: agg.totalContribIn,
+    rRefundIn: agg.totalRefundIn,
+    rOut: agg.totalOut,
+    rGrossOut: agg.grossOut,
+    rCashFundBalance: agg.cashFundBalance,
+    rPendingReimburse: agg.pendingReimbursementTotal,
+    rNetOverallBalance: agg.netOverallBalance,
+    rStage: agg.byStage,
+    rCat: agg.byCategory,
+    rInList: agg.inContributorList.map(({ name, amount }) => ({ name, amount })),
+    rOutPayerList: agg.outPayerList,
+    rPendingList: agg.pendingReimbursementList,
   };
 }
 
@@ -429,20 +552,35 @@ export function buildZaloReportText(opts: {
 
   if (reportIncludeSummary) {
     lines.push('1. TỔNG HỢP QUỸ ĐIỀU TRỊ:');
-    lines.push(`• Tổng thu vào quỹ: +${formatVND(reportData.rIn)}`);
-    lines.push(`• Tổng chi điều trị: -${formatVND(reportData.rOut)}`);
+    lines.push(`• Đóng góp vào quỹ: +${formatVND(reportData.rContribIn)}`);
+    if (reportData.rRefundIn > 0) {
+      lines.push(
+        `• Tổng chi tạm ứng/mua sắm: -${formatVND(reportData.rGrossOut)} | Hoàn trả BHYT/tạm ứng: +${formatVND(reportData.rRefundIn)}`
+      );
+    }
+    lines.push(`• Chi điều trị thực tế (sau hoàn trả): -${formatVND(reportData.rOut)}`);
+    lines.push(
+      `• Tiền mặt Quỹ chung hiện còn: ${
+        reportData.rCashFundBalance >= 0
+          ? '+' + formatVND(reportData.rCashFundBalance)
+          : '-' + formatVND(Math.abs(reportData.rCashFundBalance))
+      }`
+    );
+    if (reportData.rPendingReimburse > 0) {
+      lines.push(`• Thành viên đang ứng trước (chưa hoàn): ${formatVND(reportData.rPendingReimburse)}`);
+    }
     if (reportData.rNetOverallBalance >= 0) {
-      lines.push(`• Số dư quỹ hiện tại: +${formatVND(reportData.rNetOverallBalance)}`);
+      lines.push(`• Số dư ròng sau đối trừ công nợ: +${formatVND(reportData.rNetOverallBalance)}`);
     } else {
       lines.push(
-        `• Số dư quỹ hiện tại: -${formatVND(Math.abs(reportData.rNetOverallBalance))} (Chi đang vượt thu, người giữ sổ tạm bù)`
+        `• Số dư ròng sau đối trừ công nợ: -${formatVND(Math.abs(reportData.rNetOverallBalance))} (Chi đang vượt đóng góp)`
       );
     }
     lines.push('--------------------');
   }
 
   if (reportIncludeStageAndCat && reportData.rOut > 0) {
-    lines.push('2. CHI PHÍ THEO GIAI ĐOẠN & DANH MỤC:');
+    lines.push('2. CHI PHÍ THỰC TẾ THEO GIAI ĐOẠN & DANH MỤC:');
     (Object.keys(STAGE_CONFIG) as ExpenseStage[]).forEach((stg) => {
       const val = reportData.rStage[stg] || 0;
       if (val > 0) {
@@ -452,7 +590,7 @@ export function buildZaloReportText(opts: {
     lines.push('--- Theo nhóm chi phí ---');
     (Object.keys(CATEGORY_CONFIG) as ExpenseCategory[]).forEach((cat) => {
       const val = reportData.rCat[cat] || 0;
-      if (val > 0 && CATEGORY_CONFIG[cat].type === 'out') {
+      if (val > 0 && CATEGORY_CONFIG[cat].type === 'out' && cat !== 'internal_transfer') {
         lines.push(`  - ${CATEGORY_CONFIG[cat].icon} ${CATEGORY_CONFIG[cat].label}: ${formatVND(val)}`);
       }
     });
@@ -461,14 +599,19 @@ export function buildZaloReportText(opts: {
 
   if (
     reportIncludeContributors &&
-    (reportData.rInList.length > 0 || reportData.rOutPayerList.length > 0)
+    (reportData.rInList.length > 0 ||
+      reportData.rOutPayerList.length > 0 ||
+      reportData.rPendingList.length > 0)
   ) {
-    lines.push('3. GHI NHẬN ĐÓNG GÓP & NGƯỜI TRỰC TIẾP THANH TOÁN:');
+    lines.push('3. GHI NHẬN ĐÓNG GÓP & ỨNG TRƯỚC:');
     reportData.rInList.forEach((c) => {
       lines.push(`• 🌱 ${c.name} đóng góp vào quỹ: ${formatVND(c.amount)}`);
     });
+    reportData.rPendingList.forEach((p) => {
+      lines.push(`• ⏳ ${p.name} đang ứng trước (chưa hoàn): ${formatVND(p.amount)} (${p.count} khoản)`);
+    });
     reportData.rOutPayerList.forEach((c) => {
-      lines.push(`• 🤝 ${c.name} trực tiếp thanh toán: ${formatVND(c.amount)} (${c.count} khoản)`);
+      lines.push(`• 🤝 ${c.name} trực tiếp đi chi/ứng: ${formatVND(c.amount)} (${c.count} khoản)`);
     });
     lines.push('--------------------');
   }
@@ -478,7 +621,11 @@ export function buildZaloReportText(opts: {
     reportData.list.slice(0, 50).forEach((item) => {
       const sign = item.type === 'in' ? '[+THU]' : '[-CHI]';
       const who = item.personName ? ' (' + item.personName + ')' : '';
-      lines.push(`• ${formatDateVN(item.date)} ${sign} ${item.title}: ${formatVND(item.amount)}${who}`);
+      const srcTag =
+        item.type === 'out' && normalizePaymentSource(item.paymentSource) === 'direct_member'
+          ? ' [Ứng trước - Chưa hoàn]'
+          : '';
+      lines.push(`• ${formatDateVN(item.date)} ${sign} ${item.title}: ${formatVND(item.amount)}${who}${srcTag}`);
     });
     if (reportData.list.length > 50) {
       lines.push(`... và ${reportData.list.length - 50} khoản khác trong sổ.`);

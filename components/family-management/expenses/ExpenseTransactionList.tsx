@@ -6,8 +6,10 @@ import type {
   ExpenseEntry,
   ExpenseStage,
   ExpenseType,
+  PaymentSource,
 } from '@/lib/types';
 import {
+  CheckCircle2,
   Edit3,
   Filter,
   Image as ImageIcon,
@@ -21,6 +23,8 @@ import {
   CATEGORY_CONFIG,
   formatDateVN,
   formatVND,
+  normalizePaymentSource,
+  PAYMENT_SOURCE_CONFIG,
   STAGE_CONFIG,
 } from './expenseTrackerUtils';
 import { MedicalEmptyState } from '@/components/ui-kit';
@@ -31,6 +35,7 @@ interface ExpenseTransactionListProps {
   filterPerson: string;
   onChangeFilterPerson: (person: string) => void;
   onEditEntry: (entry: ExpenseEntry) => void;
+  onSaveExpense: (entry: ExpenseEntry) => Promise<void>;
   onDeleteEntry: (id: string) => Promise<void>;
   showToast: (msg: string, type?: 'info' | 'success' | 'warn') => void;
 }
@@ -41,24 +46,28 @@ export default function ExpenseTransactionList({
   filterPerson,
   onChangeFilterPerson,
   onEditEntry,
+  onSaveExpense,
   onDeleteEntry,
   showToast,
 }: ExpenseTransactionListProps) {
   const [filterType, setFilterType] = useState<'all' | ExpenseType>('all');
   const [filterStage, setFilterStage] = useState<'all' | ExpenseStage>('all');
   const [filterCategory, setFilterCategory] = useState<'all' | ExpenseCategory>('all');
+  const [filterPaymentSource, setFilterPaymentSource] = useState<'all' | PaymentSource>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [dateFrom, setDateFrom] = useState<string>('');
   const [dateTo, setDateTo] = useState<string>('');
 
   const [previewImage, setPreviewImage] = useState<{ url: string; title: string } | null>(null);
   const [deletingEntry, setDeletingEntry] = useState<ExpenseEntry | null>(null);
+  const [reimbursingId, setReimbursingId] = useState<string | null>(null);
 
   const hasActiveFilters = Boolean(
     filterType !== 'all' ||
       filterPerson !== 'all' ||
       filterStage !== 'all' ||
       filterCategory !== 'all' ||
+      filterPaymentSource !== 'all' ||
       searchQuery ||
       dateFrom ||
       dateTo
@@ -69,6 +78,10 @@ export default function ExpenseTransactionList({
       if (filterType !== 'all' && item.type !== filterType) return false;
       if (filterStage !== 'all' && item.stage !== filterStage) return false;
       if (filterCategory !== 'all' && item.category !== filterCategory) return false;
+      if (filterPaymentSource !== 'all') {
+        if (item.type !== 'out') return false;
+        if (normalizePaymentSource(item.paymentSource) !== filterPaymentSource) return false;
+      }
       if (filterPerson !== 'all') {
         const pName = (item.personName || '').trim();
         if (filterPerson === '__shared_fund__') {
@@ -94,11 +107,30 @@ export default function ExpenseTransactionList({
     filterType,
     filterStage,
     filterCategory,
+    filterPaymentSource,
     filterPerson,
     dateFrom,
     dateTo,
     searchQuery,
   ]);
+
+  const handleMarkReimbursed = async (item: ExpenseEntry) => {
+    if (reimbursingId) return;
+    setReimbursingId(item.id);
+    try {
+      await onSaveExpense({
+        ...item,
+        paymentSource: 'advance_reimbursed',
+        updatedAt: new Date().toISOString(),
+      });
+      showToast(
+        `Đã đánh dấu hoàn ứng từ Quỹ cho ${item.personName || 'thành viên'}!`,
+        'success'
+      );
+    } finally {
+      setReimbursingId(null);
+    }
+  };
 
   const filteredTotals = useMemo(() => {
     let fIn = 0;
@@ -207,6 +239,18 @@ export default function ExpenseTransactionList({
             onChange={(e) => setDateTo(e.target.value)}
             className="min-h-[48px] min-w-[48px] px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700"
           />
+          <select
+            value={filterPaymentSource}
+            onChange={(e) => setFilterPaymentSource(e.target.value as 'all' | PaymentSource)}
+            className="min-h-[48px] min-w-[48px] px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs font-bold text-slate-700"
+          >
+            <option value="all">Mọi nguồn tiền</option>
+            {(Object.keys(PAYMENT_SOURCE_CONFIG) as PaymentSource[]).map((src) => (
+              <option key={src} value={src}>
+                {PAYMENT_SOURCE_CONFIG[src].icon} {PAYMENT_SOURCE_CONFIG[src].shortLabel}
+              </option>
+            ))}
+          </select>
           {hasActiveFilters && (
             <button
               type="button"
@@ -215,6 +259,7 @@ export default function ExpenseTransactionList({
                 onChangeFilterPerson('all');
                 setFilterStage('all');
                 setFilterCategory('all');
+                setFilterPaymentSource('all');
                 setSearchQuery('');
                 setDateFrom('');
                 setDateTo('');
@@ -242,6 +287,7 @@ export default function ExpenseTransactionList({
                       setFilterType('all');
                       setFilterStage('all');
                       setFilterCategory('all');
+                      setFilterPaymentSource('all');
                       onChangeFilterPerson('all');
                       setSearchQuery('');
                       setDateFrom('');
@@ -257,6 +303,8 @@ export default function ExpenseTransactionList({
               const catInfo = CATEGORY_CONFIG[item.category] || CATEGORY_CONFIG.other_expense;
               const stgInfo = STAGE_CONFIG[item.stage || 'home_care'];
               const isOut = item.type === 'out';
+              const paySrc = normalizePaymentSource(item.paymentSource);
+              const paySrcInfo = PAYMENT_SOURCE_CONFIG[paySrc];
 
               return (
                 <div
@@ -289,6 +337,13 @@ export default function ExpenseTransactionList({
                             className={`text-xs font-bold px-2 py-0.5 rounded-md border ${stgInfo.badgeClass}`}
                           >
                             {stgInfo.icon} {stgInfo.shortLabel}
+                          </span>
+                        )}
+                        {isOut && item.category !== 'internal_transfer' && (
+                          <span
+                            className={`text-xs font-bold px-2 py-0.5 rounded-md border ${paySrcInfo.badgeClass}`}
+                          >
+                            {paySrcInfo.icon} {paySrcInfo.shortLabel}
                           </span>
                         )}
                       </div>
@@ -337,6 +392,18 @@ export default function ExpenseTransactionList({
                     </div>
 
                     <div className="flex items-center gap-1.5">
+                      {isOut && paySrc === 'direct_member' && (
+                        <button
+                          type="button"
+                          onClick={() => void handleMarkReimbursed(item)}
+                          disabled={reimbursingId === item.id}
+                          className="min-h-[48px] px-2.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-extrabold inline-flex items-center gap-1 transition cursor-pointer disabled:opacity-50"
+                          title="Đánh dấu Quỹ chung đã hoàn tiền khoản ứng trước này"
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                          <span>{reimbursingId === item.id ? 'Đang lưu...' : 'Đã hoàn tiền'}</span>
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => onEditEntry(item)}
