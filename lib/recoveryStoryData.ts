@@ -105,9 +105,9 @@ export const RECOVERY_STORY_MILESTONES: StoryMilestone[] = [
     pillarLabel: 'Cấp cứu kịp thời',
     highlightMetric: 'Mổ giải áp ngay giờ vàng',
     story:
-      'Khoảng 03h30 sáng 17/09, sau khi trực thay làm 2 ca làm việc liên tiếp, Bố bắt đầu thấy đau đầu dữ dội. Đến 06h00 sáng, một đồng nghiệp đi làm sớm phát hiện Bố có dấu hiệu bất thường đã kịp thời báo cho con gái (cũng làm việc cùng cơ quan). Sau khi sơ cứu và nằm nghỉ tại cơ quan, hơn 10h00 sáng con trai gọi xe cấp cứu đưa Bố tới Bệnh viện Đại học Y Hà Nội. Cơn tăng huyết áp cấp cứu vọt lên 194 mmHg đã gây xuất huyết não diện rộng ở bán cầu phải. Kíp phẫu thuật lập tức mở nắp sọ giải áp ngay trong giờ vàng, giành lại sự sống cho Bố và gửi mảnh xương sọ tự thân đi bảo quản nguyên vẹn tại Ngân hàng mô BV Việt Đức.',
+      'Khoảng 03h30 sáng 17/09, sau khi trực thay làm 2 ca làm việc liên tiếp tại Học viện Khoa học Xã hội (477 Nguyễn Trãi, Hà Nội), Bố bắt đầu thấy đau đầu dữ dội. Đến 06h00 sáng, một đồng nghiệp đi làm sớm phát hiện Bố có dấu hiệu bất thường đã kịp thời báo cho con gái cả làm cùng cơ quan. Sau khi sơ cứu và nằm nghỉ tại cơ quan, hơn 10h00 sáng gia đình gọi xe cấp cứu đưa Bố tới Bệnh viện Đại học Y Hà Nội. Cơn tăng huyết áp cấp cứu vọt lên 194 mmHg đã gây xuất huyết não diện rộng ở bán cầu phải. Kíp phẫu thuật lập tức mở nắp sọ giải áp ngay trong giờ vàng, giành lại sự sống cho Bố và gửi mảnh xương sọ tự thân đi bảo quản nguyên vẹn tại Ngân hàng mô BV Việt Đức.',
     familyEffort:
-      'Từ đồng nghiệp đi làm sớm, con gái cùng cơ quan sơ cứu kịp thời đến con trai gọi xe cấp cứu và cả nhà túc trực ngoài phòng mổ ICU - tất cả đã phối hợp giữ bình tĩnh trong thời khắc sinh tử.',
+      'Từ đồng nghiệp đi làm sớm, con gái cả cùng cơ quan sơ cứu kịp thời đến cả đại gia đình gọi xe cấp cứu và túc trực ngoài phòng mổ ICU - tất cả đã phối hợp giữ bình tĩnh trong thời khắc sinh tử.',
     medicalDetails: [
       'MRI sọ não trước mổ: Khối máu tụ 46x68 mm thùy thái dương - đỉnh - chẩm phải, đẩy lệch đường giữa 9 mm sang trái.',
       'Can thiệp: Mở nắp sọ giải ép bán cầu phải, hút máu tụ não thất, đặt catheter đo áp lực nội sọ và miếng vá màng cứng sinh học.',
