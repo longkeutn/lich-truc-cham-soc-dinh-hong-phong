@@ -16,35 +16,58 @@ export function normalizeImageUrl(raw: string): string {
   return trimmed;
 }
 
-/** Nén ảnh từ máy/điện thoại sang Base64 nhỏ gọn (~15-25KB) để lưu trực tiếp vào Google Sheets */
+/** Nén ảnh từ máy/điện thoại sang Base64 nhỏ gọn (< 40.000 ký tự) để lưu an toàn vào Google Sheets */
 export function compressImageToDataUrl(file: File, maxDim = 420, quality = 0.72): Promise<string> {
+  const MAX_DATA_URL_LEN = 40000;
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = (e) => {
       const img = new window.Image();
       img.onload = () => {
-        let { width, height } = img;
-        if (width > maxDim || height > maxDim) {
-          if (width >= height) {
-            height = Math.round((height * maxDim) / width);
-            width = maxDim;
-          } else {
-            width = Math.round((width * maxDim) / height);
-            height = maxDim;
+        const renderAt = (dim: number, q: number): string => {
+          let { width, height } = img;
+          if (width > dim || height > dim) {
+            if (width >= height) {
+              height = Math.round((height * dim) / width);
+              width = dim;
+            } else {
+              width = Math.round((width * dim) / height);
+              height = dim;
+            }
           }
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            throw new Error('Không thể khởi tạo bộ xử lý ảnh');
+          }
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, width, height);
+          ctx.drawImage(img, 0, 0, width, height);
+          return canvas.toDataURL('image/jpeg', q);
+        };
+
+        try {
+          const attempts: Array<[number, number]> = [
+            [maxDim, quality],
+            [maxDim, 0.56],
+            [320, 0.52],
+            [260, 0.45],
+            [200, 0.4],
+          ];
+          let result = '';
+          for (const [dim, q] of attempts) {
+            result = renderAt(dim, q);
+            if (result.length <= MAX_DATA_URL_LEN) {
+              resolve(result);
+              return;
+            }
+          }
+          resolve(result);
+        } catch (err) {
+          reject(err);
         }
-        const canvas = document.createElement('canvas');
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-          reject(new Error('Không thể khởi tạo bộ xử lý ảnh'));
-          return;
-        }
-        ctx.fillStyle = '#FFFFFF';
-        ctx.fillRect(0, 0, width, height);
-        ctx.drawImage(img, 0, 0, width, height);
-        resolve(canvas.toDataURL('image/jpeg', quality));
       };
       img.onerror = () => reject(new Error('Không thể đọc file ảnh'));
       img.src = String(e.target?.result || '');
