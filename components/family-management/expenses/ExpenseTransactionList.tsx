@@ -124,7 +124,7 @@ export default function ExpenseTransactionList({
         updatedAt: new Date().toISOString(),
       });
       showToast(
-        `Đã đánh dấu hoàn ứng từ Quỹ cho ${item.personName || 'thành viên'}!`,
+        `Đã đánh dấu đối trừ từ Quỹ cho ${item.personName || 'thành viên'}!`,
         'success'
       );
     } finally {
@@ -398,10 +398,10 @@ export default function ExpenseTransactionList({
                           onClick={() => void handleMarkReimbursed(item)}
                           disabled={reimbursingId === item.id}
                           className="min-h-[48px] px-2.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-extrabold inline-flex items-center gap-1 transition cursor-pointer disabled:opacity-50"
-                          title="Đánh dấu Quỹ chung đã hoàn tiền khoản ứng trước này"
+                          title="Đánh dấu đã đối trừ khoản này từ Quỹ chung"
                         >
                           <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                          <span>{reimbursingId === item.id ? 'Đang lưu...' : 'Đã hoàn tiền'}</span>
+                          <span>{reimbursingId === item.id ? 'Đang lưu...' : 'Đã đối trừ quỹ'}</span>
                         </button>
                       )}
                       <button

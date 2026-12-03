@@ -26,14 +26,14 @@ export const PAYMENT_SOURCE_CONFIG: Record<
     description: 'Tiền rút trực tiếp từ Quỹ chăm sóc Bố (hoặc người giữ quỹ chi)',
   },
   direct_member: {
-    label: 'Thành viên ứng tiền túi (Chưa hoàn)',
-    shortLabel: 'Ứng trước - Chưa hoàn',
+    label: 'Thành viên chi trực tiếp',
+    shortLabel: 'Chi trực tiếp',
     icon: '🙋',
     badgeClass: 'bg-amber-50 text-amber-900 border-amber-300',
     description: 'Thành viên tự bỏ tiền túi trả trước; Quỹ chung chưa hoàn lại khoản này',
   },
   advance_reimbursed: {
-    label: 'Ứng trước (Đã hoàn từ Quỹ)',
+    label: 'Đã đối trừ từ Quỹ',
     shortLabel: 'Đã hoàn từ Quỹ',
     icon: '✅',
     badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200',
@@ -570,10 +570,10 @@ export function buildZaloReportText(opts: {
       lines.push(`• Thành viên đang ứng trước (chưa hoàn): ${formatVND(reportData.rPendingReimburse)}`);
     }
     if (reportData.rNetOverallBalance >= 0) {
-      lines.push(`• Số dư ròng sau đối trừ công nợ: +${formatVND(reportData.rNetOverallBalance)}`);
+      lines.push(`• Tổng đối soát chung: +${formatVND(reportData.rNetOverallBalance)}`);
     } else {
       lines.push(
-        `• Số dư ròng sau đối trừ công nợ: -${formatVND(Math.abs(reportData.rNetOverallBalance))} (Chi đang vượt đóng góp)`
+        `• Tổng đối soát chung: -${formatVND(Math.abs(reportData.rNetOverallBalance))} (Chi đang vượt đóng góp)`
       );
     }
     lines.push('--------------------');
@@ -623,7 +623,7 @@ export function buildZaloReportText(opts: {
       const who = item.personName ? ' (' + item.personName + ')' : '';
       const srcTag =
         item.type === 'out' && normalizePaymentSource(item.paymentSource) === 'direct_member'
-          ? ' [Ứng trước - Chưa hoàn]'
+          ? ' [Chi trực tiếp]'
           : '';
       lines.push(`• ${formatDateVN(item.date)} ${sign} ${item.title}: ${formatVND(item.amount)}${who}${srcTag}`);
     });

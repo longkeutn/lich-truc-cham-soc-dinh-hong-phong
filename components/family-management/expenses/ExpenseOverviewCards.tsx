@@ -156,10 +156,10 @@ export default function ExpenseOverviewCards({
             {stats.pendingReimbursementTotal > 0 ? (
               <>
                 <span className="block text-amber-800 font-bold">
-                  ⏳ Nợ hoàn ứng: {formatVND(stats.pendingReimbursementTotal)}
+                  Thành viên chi trực tiếp: {formatVND(stats.pendingReimbursementTotal)}
                 </span>
                 <span className="block mt-0.5">
-                  Số dư ròng sau hoàn ứng:{' '}
+                  Tổng đối soát chung:{' '}
                   <strong>
                     {stats.netOverallBalance >= 0 ? '+' : '-'}
                     {formatVND(Math.abs(stats.netOverallBalance))}
@@ -207,7 +207,7 @@ export default function ExpenseOverviewCards({
                   type="button"
                   onClick={() => onSelectPersonFilter(p.name)}
                   className="w-full min-h-[48px] text-left bg-amber-50 hover:bg-amber-100/80 border border-amber-200 rounded-xl px-2.5 py-1.5 cursor-pointer"
-                  title="Bấm để lọc và đánh dấu hoàn tiền các khoản này"
+                  title="Bấm để lọc các khoản thành viên chi trực tiếp"
                 >
                   <span className="text-xs sm:text-sm font-extrabold text-amber-950">
                     ⏳ Cần hoàn {p.name}: {formatVND(p.amount)}

@@ -258,7 +258,7 @@ export default function ExpenseReportExportModal({
                 </div>
                 <div className="text-[11px] text-slate-600 mt-0.5">
                   {reportData.rPendingReimburse > 0
-                    ? `Nợ hoàn ứng: ${formatVND(reportData.rPendingReimburse)}`
+                    ? `Chi trực tiếp: ${formatVND(reportData.rPendingReimburse)}`
                     : reportData.rCashFundBalance >= 0
                       ? 'Còn trong quỹ chăm sóc Bố'
                       : 'Chi đang vượt thu'}
