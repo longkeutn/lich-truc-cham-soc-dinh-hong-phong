@@ -50,9 +50,9 @@ export const HERO_STORY_STATS: HeroStoryStat[] = [
     tone: 'emerald',
   },
   {
-    value: '72 ngày',
-    label: 'Ghép sọ thành công',
-    sublabel: '28/11 mổ, 30/11 ngồi ăn cháo',
+    value: '77 ngày',
+    label: 'Ghép sọ & Ra viện',
+    sublabel: '28/11 mổ, 03/12 về nhà',
     tone: 'amber',
   },
 ];
@@ -62,8 +62,8 @@ export const STORY_CHAPTERS: StoryChapterMeta[] = [
     id: 'all',
     shortLabel: 'Toàn bộ hành trình',
     title: 'Trọn vẹn câu chuyện vượt bão',
-    dateRange: '17/09 - 30/11/2026',
-    subtitle: 'Từ cơn nguy kịch đến ngày Bố ghép sọ và ngồi dậy ăn cháo',
+    dateRange: '17/09 - 03/12/2026',
+    subtitle: 'Từ cơn nguy kịch đến ngày Bố ghép sọ thành công và trở về nhà',
   },
   {
     id: 'ch1',
@@ -89,9 +89,9 @@ export const STORY_CHAPTERS: StoryChapterMeta[] = [
   {
     id: 'ch4',
     shortLabel: 'Chương 4: Ghép Sọ',
-    title: 'Chương 4: Tái Khám & Ca Ghép Sọ Tự Thân Thành Công',
-    dateRange: '22/10 - 30/11/2026',
-    subtitle: 'Hoàn thiện mảnh xương sọ tự thân và ngồi dậy ăn cháo sau 2 ngày mổ',
+    title: 'Chương 4: Tái Khám, Ca Ghép Sọ Tự Thân & Ngày Ra Viện',
+    dateRange: '22/10 - 03/12/2026',
+    subtitle: 'Hoàn thiện mảnh xương sọ tự thân, tự đi lại và chính thức trở về nhà',
   },
 ];
 
@@ -105,9 +105,9 @@ export const RECOVERY_STORY_MILESTONES: StoryMilestone[] = [
     pillarLabel: 'Cấp cứu kịp thời',
     highlightMetric: 'Mổ giải áp ngay giờ vàng',
     story:
-      'Bố bất ngờ gặp cơn tăng huyết áp cấp cứu vọt lên 194 mmHg gây xuất huyết não diện rộng ở bán cầu phải. Nhờ gia đình đưa đi cấp cứu kịp thời tại Bệnh viện Đại học Y Hà Nội, kíp phẫu thuật đã mở nắp sọ giải áp ngay trong giờ vàng, giành lại sự sống cho Bố và gửi mảnh xương sọ tự thân đi bảo quản nguyên vẹn tại Ngân hàng mô BV Việt Đức.',
+      'Khoảng 03h30 sáng 17/09, sau khi trực thay làm 2 ca làm việc liên tiếp, Bố bắt đầu thấy đau đầu dữ dội. Đến 06h00 sáng, một đồng nghiệp đi làm sớm phát hiện Bố có dấu hiệu bất thường đã kịp thời báo cho con gái (cũng làm việc cùng cơ quan). Sau khi sơ cứu và nằm nghỉ tại cơ quan, hơn 10h00 sáng con trai gọi xe cấp cứu đưa Bố tới Bệnh viện Đại học Y Hà Nội. Cơn tăng huyết áp cấp cứu vọt lên 194 mmHg đã gây xuất huyết não diện rộng ở bán cầu phải. Kíp phẫu thuật lập tức mở nắp sọ giải áp ngay trong giờ vàng, giành lại sự sống cho Bố và gửi mảnh xương sọ tự thân đi bảo quản nguyên vẹn tại Ngân hàng mô BV Việt Đức.',
     familyEffort:
-      'Cả gia đình lập tức túc trực ngoài phòng mổ và khu hồi sức ICU, giữ bình tĩnh phối hợp cùng bác sĩ trong thời khắc sinh tử.',
+      'Từ đồng nghiệp đi làm sớm, con gái cùng cơ quan sơ cứu kịp thời đến con trai gọi xe cấp cứu và cả nhà túc trực ngoài phòng mổ ICU - tất cả đã phối hợp giữ bình tĩnh trong thời khắc sinh tử.',
     medicalDetails: [
       'MRI sọ não trước mổ: Khối máu tụ 46x68 mm thùy thái dương - đỉnh - chẩm phải, đẩy lệch đường giữa 9 mm sang trái.',
       'Can thiệp: Mở nắp sọ giải ép bán cầu phải, hút máu tụ não thất, đặt catheter đo áp lực nội sọ và miếng vá màng cứng sinh học.',
@@ -244,18 +244,18 @@ export const RECOVERY_STORY_MILESTONES: StoryMilestone[] = [
   {
     id: 'm-2026-11-28',
     chapterId: 'ch4',
-    dateLabel: '28/11 - 30/11/2026',
-    title: 'Ghép sọ tự thân thành công và phép màu ngồi dậy ăn cháo sau 2 ngày mổ',
+    dateLabel: '28/11 - 03/12/2026',
+    title: 'Ghép sọ tự thân thành công, tự đi lại và chính thức ra viện trở về nhà',
     pillar: 'resilience',
-    pillarLabel: 'Phép màu hồi phục',
-    highlightMetric: 'Mổ 3h10p thuận lợi - 30/11 ngồi dậy ăn cháo',
+    pillarLabel: 'Hồi phục trọn vẹn',
+    highlightMetric: '03/12/2026 chính thức ra viện về nhà',
     story:
-      'Chiều 28/11/2026, Bố bước vào phòng mổ lúc 13h20 để ghép lại mảnh xương sọ tự thân và ca phẫu thuật kết thúc thuận lợi chỉ sau 3 tiếng 10 phút (16h30). Sáng 29/11, Bố tỉnh táo rút ống thở ở phòng Hồi tỉnh và chiều cùng ngày về Khoa Ngoại. Đến hôm nay 30/11/2026, chỉ 2 ngày sau ca đại phẫu thứ hai, Bố đã có thể ngồi dựa lưng vào giường và ăn cháo được!',
+      'Chiều 28/11/2026, Bố bước vào phòng mổ lúc 13h20 để ghép lại mảnh xương sọ tự thân và ca phẫu thuật kết thúc thuận lợi chỉ sau 3 tiếng 10 phút (16h30). Sáng 29/11, Bố tỉnh táo rút ống thở ở phòng Hồi tỉnh và chiều cùng ngày về Khoa Ngoại. Ngày 30/11, Bố ngồi dựa lưng giường ăn cháo; đến ngày 02/12 đã tự đi lại chậm rãi và tự chủ đi vệ sinh bình thường. Lúc 08h53 sáng 03/12/2026, Bố chính thức ra viện trở về nhà!',
     familyEffort:
-      'Mẹ và các con túc trực xuyên đêm ngoài khu hồi sức, tiếp tục theo dõi sát từng thìa cháo, giữ tư thế bảo vệ bên sọ ghép và đồng hành cùng Bố bước vào chặng đường hồi phục hoàn thiện.',
+      'Mẹ và các con túc trực xuyên đêm ngoài khu hồi sức, đồng hành từng bữa cháo, từng bước đi và đón Bố trở về ngôi nhà thân yêu khép lại 77 ngày vượt bão đầy kiên cường.',
     medicalDetails: [
-      'Xét nghiệm tiền phẫu 27/11 (lấy lại mẫu 13:36): Đông máu APTT 26.7s, TT 15.6s, khí máu SO2 97.1% - hoàn toàn an toàn.',
-      'Tiến độ thực tế tính đến 30/11/2026: Bố tỉnh táo hoàn toàn, ngồi dựa lưng giường và ăn cháo qua đường miệng ổn định.',
+      'Xét nghiệm hậu phẫu 29/11 (14:03): Khí máu động mạch hồi phục hoàn toàn (pH 7.439, Lactat về 0.7 mmol/L, SO2 97.3%).',
+      'Giấy ra viện số 367596/2026 (03/12/2026): Đủ điều kiện về thẳng nhà, hẹn tái khám sau 1 tháng vào ngày 31/12/2026 tại BV Đại học Y Hà Nội.',
     ],
   },
 ];
