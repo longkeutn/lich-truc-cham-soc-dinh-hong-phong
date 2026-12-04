@@ -114,7 +114,7 @@ export const STORY_CINEMA_SCENES: StoryCinemaScene[] = [
     dayBadge: 'NGÀY 5 | 09:30 SÁNG 22/09/2026',
     title: 'Cai máy thở ngoạn mục, tự thở khỏe mạnh',
     subtitle:
-      'Chỉ sau 5 ngày, 09:30 sáng 22/09 Bố rút ống thở thành công, thoát nguy cơ mở khí quản với chỉ số SpO2 đạt 99-100%.',
+      'Chỉ sau 5 ngày, 09:30 sáng 22/09 Bố cai máy thở thành công, thoát nguy cơ mở khí quản với chỉ số SpO2 đạt 99-100%.',
     imageUrl: '/ky-niem/scene-04.jpg',
     audioUrl: '/ky-niem/audio/scene-04.mp3',
     tone: 'sky',
@@ -164,7 +164,7 @@ export const STORY_CINEMA_SCENES: StoryCinemaScene[] = [
     dayBadge: 'NGÀY 72 - 76 | 28/11 - 02/12/2026',
     title: 'Ghép sọ tự thân thành công & hồi phục phi thường',
     subtitle:
-      '28/11: Ca phẫu thuật ghép sọ tự thân thành công (3h10p) tại BV Đại học Y Hà Nội. 29/11 rút ống thở, 30/11 ngồi ăn cháo, 02/12 tự đi lại bình thường.',
+      '28/11: Ca phẫu thuật ghép sọ tự thân thành công (3h10p) tại BV Đại học Y Hà Nội. 29/11 cai máy thở, 30/11 ngồi ăn cháo, 02/12 tự đi lại bình thường.',
     imageUrl: '/ky-niem/scene-09.jpg',
     audioUrl: '/ky-niem/audio/scene-09.mp3',
     tone: 'amber',
@@ -194,7 +194,7 @@ export const STORY_CHAPTERS: StoryChapterMeta[] = [
     shortLabel: 'Chương 1: Giờ Sinh Tử',
     title: 'Chương 1: Biến Cố, Cấp Cứu Kịp Thời & Những Ngày ICU',
     dateRange: '17/09 - 22/09/2026',
-    subtitle: 'Từ 477 Nguyễn Trãi tới ca mổ giải áp giờ vàng và cột mốc rút ống thở kỳ diệu',
+    subtitle: 'Từ 477 Nguyễn Trãi tới ca mổ giải áp giờ vàng và cột mốc cai máy thở kỳ diệu',
   },
   {
     id: 'ch2',
@@ -271,7 +271,7 @@ export const RECOVERY_STORY_MILESTONES: StoryMilestone[] = [
     pillarLabel: 'Nỗ lực của Bố',
     highlightMetric: 'SpO2 99-100% tự thở',
     imageUrl: '/ky-niem/scene-04.jpg',
-    imageCaption: 'Sáng ngày thứ 5 (22/09) - ánh nắng ban mai ngập tràn phòng bệnh khi Bố rút ống thở thành công.',
+    imageCaption: 'Sáng ngày thứ 5 (22/09) - ánh nắng ban mai ngập tràn phòng bệnh khi Bố cai máy thở thành công.',
     audioUrl: '/ky-niem/audio/scene-04.mp3',
     story:
       'Ngày 21/09, phim X-quang ghi nhận phổi hai bên có dấu hiệu ứ đọng dịch do thở máy nhiều ngày, bác sĩ từng tính đến phương án mở khí quản ở cổ để bảo vệ phổi. Nhưng chỉ một ngày sau, đúng 09h30 sáng 22/09, Bố vượt qua bài kiểm tra hô hấp, rút ống nội khí quản thành công với oxy máu đạt mức tuyệt đối 99-100%, tự thở khỏe mạnh.',
@@ -398,7 +398,7 @@ export const RECOVERY_STORY_MILESTONES: StoryMilestone[] = [
     imageCaption: 'Sáng 03/12/2026 - Niềm vui vỡ òa khi Bố chính thức ra viện, sum vầy cùng Mẹ, các con và đàn cháu nhỏ tại Hà Nội.',
     audioUrl: '/ky-niem/audio/scene-10.mp3',
     story:
-      'Chiều 28/11/2026, Bố bước vào phòng mổ lúc 13h20 để ghép lại mảnh xương sọ tự thân và ca phẫu thuật kết thúc thuận lợi chỉ sau 3 tiếng 10 phút (16h30). Sáng 29/11, Bố tỉnh táo rút ống thở ở phòng Hồi tỉnh và chiều cùng ngày về Khoa Ngoại. Ngày 30/11, Bố ngồi dựa lưng giường ăn cháo; đến ngày 02/12 đã tự đi lại chậm rãi và tự chủ đi vệ sinh bình thường. Lúc 08h53 sáng 03/12/2026, Bố chính thức ra viện trở về nhà!',
+      'Chiều 28/11/2026, Bố bước vào phòng mổ lúc 13h20 để ghép lại mảnh xương sọ tự thân và ca phẫu thuật kết thúc thuận lợi chỉ sau 3 tiếng 10 phút (16h30). Sáng 29/11, Bố tỉnh táo cai máy thở ở phòng Hồi tỉnh và chiều cùng ngày về Khoa Ngoại. Ngày 30/11, Bố ngồi dựa lưng giường ăn cháo; đến ngày 02/12 đã tự đi lại chậm rãi và tự chủ đi vệ sinh bình thường. Lúc 08h53 sáng 03/12/2026, Bố chính thức ra viện trở về nhà!',
     familyEffort:
       'Mẹ và các con túc trực xuyên đêm ngoài khu hồi sức, đồng hành từng bữa cháo, từng bước đi và đón Bố trở về ngôi nhà thân yêu khép lại 77 ngày vượt bão đầy kiên cường.',
     medicalDetails: [
