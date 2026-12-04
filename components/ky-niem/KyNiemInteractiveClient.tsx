@@ -38,6 +38,7 @@ import {
   type StoryMilestone,
   type StoryPillarTag,
 } from '@/lib/recoveryStoryData';
+import { IS_KY_NIEM_ONLY_MODE } from '@/lib/config';
 
 function getHeroStatTone(tone: HeroStoryStat['tone']): { box: string; value: string } {
   switch (tone) {
@@ -265,15 +266,19 @@ export function KyNiemInteractiveClient() {
         />
         <div className="max-w-5xl mx-auto px-4 py-2.5 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
-            <Link
-              href="/"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition shrink-0"
-              title="Quay lại Sổ Sức Khỏe Gia Đình"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              <span className="hidden sm:inline">Sổ sức khỏe</span>
-            </Link>
-            <div className="h-4 w-px bg-slate-200 hidden sm:block" />
+            {!IS_KY_NIEM_ONLY_MODE && (
+              <>
+                <Link
+                  href="/"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition shrink-0"
+                  title="Quay lại Sổ Sức Khỏe Gia Đình"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                  <span className="hidden sm:inline">Sổ sức khỏe</span>
+                </Link>
+                <div className="h-4 w-px bg-slate-200 hidden sm:block" />
+              </>
+            )}
             <div className="truncate">
               <p className="text-xs sm:text-sm font-black text-slate-900 truncate">
                 77 Ngày Vượt Bão - Bố Đinh Hồng Phong

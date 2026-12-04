@@ -3,6 +3,7 @@
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
+import { KY_NIEM_PUBLIC_URL } from '@/lib/config';
 import {
   Activity,
   Award,
@@ -194,7 +195,7 @@ export default function RecoveryStoryTimeline() {
 
   const handleCopyShareLink = async () => {
     if (typeof window === 'undefined') return;
-    const shareUrl = `${window.location.origin}/ky-niem`;
+    const shareUrl = KY_NIEM_PUBLIC_URL || `${window.location.origin}/ky-niem`;
     const shareText =
       'Sau 77 ngày điều trị (17/09 - 03/12/2026), Bố Đinh Hồng Phong đã ghép sọ thành công và bình an về nhà. Gia đình xin gửi tới mọi người cuốn nhật ký kỷ niệm nhỏ này thay lời cảm ơn vì đã luôn hỏi thăm, cầu chúc và ở bên Bố:';
     try {
