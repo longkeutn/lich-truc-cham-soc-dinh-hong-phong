@@ -214,7 +214,7 @@ export function KyNiemInteractiveClient() {
     const shareUrl = typeof window !== 'undefined' ? window.location.href : '';
     const shareTitle = '77 Ngày Vượt Bão - Kỷ Niệm Hành Trình Phục Hồi Của Bố Đinh Hồng Phong';
     const shareText =
-      'Sau 77 ngày đầy thử thách (17/09 - 03/12/2026), Bố Đinh Hồng Phong đã ghép sọ thành công và bình an trở về nhà. Gia đình xin gửi tới mọi người cuốn nhật ký kỷ niệm nhỏ này như một lời cảm ơn sâu sắc vì đã luôn hỏi thăm, cầu chúc và đồng hành cùng Bố:';
+      'Sau 77 ngày điều trị (17/09 - 03/12/2026), Bố Đinh Hồng Phong đã ghép sọ thành công và bình an về nhà. Gia đình xin gửi tới mọi người cuốn nhật ký kỷ niệm nhỏ này thay lời cảm ơn vì đã luôn hỏi thăm, cầu chúc và ở bên Bố:';
 
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
       try {
@@ -324,7 +324,7 @@ export function KyNiemInteractiveClient() {
             <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-amber-200">
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-300/35">
                 <BookOpen className="w-3.5 h-3.5" />
-                <span>Kỷ Niệm Hành Trình Phục Hồi</span>
+                <span>Nhật Ký 77 Ngày Cùng Bố</span>
               </span>
               <span className="px-3 py-1 rounded-full bg-white/10 border border-white/15 text-slate-100">
                 Hà Nội | 17/09/2026 - 03/12/2026
@@ -336,7 +336,7 @@ export function KyNiemInteractiveClient() {
                 77 Ngày Vượt Bão Của Bố Đinh Hồng Phong
               </h1>
               <p className="text-sm sm:text-lg text-slate-200 leading-relaxed">
-                Từ rạng sáng biến cố mưa lớn ngày 17/09, ca mổ giải áp giờ vàng tại Bệnh viện Đại học Y Hà Nội, những bước chân đầu tiên tại Viện 108, đến ca ghép sọ tự thân thành công và ngày Bố bình an trở về trong vòng tay đại gia đình.
+                Từ buổi sáng mưa lớn 17/09 đầy hốt hoảng, những giờ đứng lặng ngoài phòng mổ Đại học Y Hà Nội, từng bước tập đi bên Mẹ ở Viện 108, cho tới ngày mảnh xương sọ trở về trọn vẹn và Bố bước qua cánh cửa nhà mình.
               </p>
             </div>
 
@@ -347,7 +347,7 @@ export function KyNiemInteractiveClient() {
                 className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 text-sm font-black shadow-lg transition cursor-pointer"
               >
                 <Play className="w-4 h-4 fill-slate-950" />
-                <span>Xem phim kể chuyện (10 chặng)</span>
+                <span>Xem phim kể chuyện ({STORY_CINEMA_SCENES.length} cảnh)</span>
               </button>
               <button
                 type="button"
@@ -392,10 +392,10 @@ export function KyNiemInteractiveClient() {
               <Film className="w-5 h-5 text-amber-400" />
               <div>
                 <h2 className="text-sm sm:text-base font-black text-white">
-                  Phim Kể Chuyện Minh Họa (10 Phân Cảnh - Có Giọng Đọc)
+                  Phim Kể Chuyện Minh Họa ({STORY_CINEMA_SCENES.length} Phân Cảnh - Có Giọng Đọc)
                 </h2>
                 <p className="text-xs text-slate-400">
-                  Bấm phát để tự động chuyển cảnh kèm giọng kể ấm áp về hành trình 77 ngày
+                  Bấm phát để tự động chuyển cảnh kèm giọng kể về chặng đường 77 ngày của Bố
                 </p>
               </div>
             </div>
@@ -545,13 +545,13 @@ export function KyNiemInteractiveClient() {
             <div>
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-extrabold">
                 <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-                <span>Đối chiếu phép màu hồi phục</span>
+                <span>Nhìn lại chặng đường 77 ngày</span>
               </span>
               <h2 className="text-xl sm:text-2xl font-black text-slate-900 mt-2">
-                Ngày 1 (17/09) - Ngày 77 (03/12): Hai Thế Giới Khác Biệt
+                Từ sáng 17/09 đến ngày 03/12 Bố về nhà
               </h2>
               <p className="text-xs sm:text-sm text-slate-600 mt-1">
-                Kéo thanh trượt ngang bên dưới để cảm nhận trọn vẹn chặng đường 77 ngày kiên cường của Bố.
+                Kéo thanh trượt ngang bên dưới để so sánh ngày đầu tiên và ngày Bố trở về bên đại gia đình.
               </p>
             </div>
           </div>
@@ -733,6 +733,39 @@ export function KyNiemInteractiveClient() {
                         )}
                       </div>
                     )}
+                    {milestone.secondaryImageUrl && (
+                      <div className="relative bg-slate-900 border-t border-slate-800 group">
+                        <img
+                          src={milestone.secondaryImageUrl}
+                          alt={milestone.secondaryImageCaption || milestone.title}
+                          className="w-full max-h-[420px] object-cover cursor-pointer"
+                          onClick={() =>
+                            setLightboxImage({
+                              url: milestone.secondaryImageUrl!,
+                              caption: milestone.secondaryImageCaption || milestone.title,
+                            })
+                          }
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setLightboxImage({
+                              url: milestone.secondaryImageUrl!,
+                              caption: milestone.secondaryImageCaption || milestone.title,
+                            })
+                          }
+                          className="absolute top-3 right-3 p-2 rounded-xl bg-black/60 hover:bg-black/80 text-white opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition cursor-pointer print:hidden"
+                          title="Phóng to tranh minh họa"
+                        >
+                          <Maximize2 className="w-4 h-4" />
+                        </button>
+                        {milestone.secondaryImageCaption && (
+                          <p className="px-4 py-2 bg-slate-950/90 text-rose-100/95 text-xs font-medium italic">
+                            {milestone.secondaryImageCaption}
+                          </p>
+                        )}
+                      </div>
+                    )}
 
                     <div className="p-5 sm:p-6 space-y-3.5">
                       <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -843,10 +876,10 @@ export function KyNiemInteractiveClient() {
               <span>Góc Tri Ân</span>
             </span>
             <h2 className="text-2xl sm:text-3xl font-black text-slate-900">
-              Lời Cảm Ơn Từ Trái Tim Gia Đình
+              Lời Cảm Ơn Từ Gia Đình
             </h2>
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              77 ngày vượt bão thành công là sự kết tinh của y đức tận tâm, tình đồng nghiệp ấm áp và sự đồng lòng yêu thương của cả đại gia đình.
+              77 ngày đi qua giữa lo âu và hy vọng, gia đình luôn ghi nhớ từng bàn tay đã kịp thời cứu giúp, chữa trị và nắm chặt lấy tay Bố trong những lúc khó khăn nhất.
             </p>
           </div>
 
