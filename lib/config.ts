@@ -28,6 +28,14 @@ export const IS_FAMILY_STANDARD_MODE =
   (process.env.NEXT_PUBLIC_APP_MODE === 'family_standard' ||
     vercelProdUrl.includes('ong-ba-noi'));
 
+export const IS_KY_NIEM_ONLY_MODE =
+  process.env.NEXT_PUBLIC_APP_MODE === 'ky_niem_only' ||
+  vercelProdUrl.includes('ky-niem');
+
+export const KY_NIEM_PUBLIC_URL = (
+  process.env.NEXT_PUBLIC_KY_NIEM_PUBLIC_URL || ''
+).trim();
+
 export const ENABLE_FAMILY_SHIFT_TAB =
   process.env.NEXT_PUBLIC_ENABLE_SHIFTS === 'true'
     ? true

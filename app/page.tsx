@@ -22,7 +22,7 @@ import {
 import { FamilyManagementHub } from '@/components/family-management/FamilyManagementHub';
 import { MedicalSkeletonLoader } from '@/components/ui-kit';
 import type { PatientInfo } from '@/lib/types';
-import { APP_SHORT_TITLE } from '@/lib/config';
+import { APP_SHORT_TITLE, IS_KY_NIEM_ONLY_MODE } from '@/lib/config';
 import { verifyExpensePinAction, changeExpensePinAction } from '@/lib/actions';
 import { useCareDataSync } from '@/hooks/useCareDataSync';
 import { useHealthProfileManager } from '@/hooks/useHealthProfileManager';
@@ -43,8 +43,18 @@ const ExpenseTrackerView = dynamic(() => import('@/components/ExpenseTrackerView
 const StandaloneDoctorReportModal = dynamic(
   () => import('@/components/vitals-analytics/StandaloneDoctorReportModal')
 );
+const KyNiemInteractiveClient = dynamic(
+  () => import('@/components/ky-niem/KyNiemInteractiveClient').then((m) => m.KyNiemInteractiveClient)
+);
 
 export default function CareSchedulePage() {
+  if (IS_KY_NIEM_ONLY_MODE) {
+    return <KyNiemInteractiveClient />;
+  }
+  return <CareSchedulePageInner />;
+}
+
+function CareSchedulePageInner() {
   const ui = useCareUiController();
   const sync = useCareDataSync({ showToast: ui.showToast });
   const [labsInitialSubView, setLabsInitialSubView] = useState<LabSubView | undefined>(undefined);
