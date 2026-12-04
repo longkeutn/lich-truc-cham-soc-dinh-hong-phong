@@ -33,7 +33,8 @@ export const IS_KY_NIEM_ONLY_MODE =
   vercelProdUrl.includes('ky-niem');
 
 export const KY_NIEM_PUBLIC_URL = (
-  process.env.NEXT_PUBLIC_KY_NIEM_PUBLIC_URL || ''
+  process.env.NEXT_PUBLIC_KY_NIEM_PUBLIC_URL ||
+  'https://ky-niem-bo-dinh-hong-phong.vercel.app'
 ).trim();
 
 export const ENABLE_FAMILY_SHIFT_TAB =
