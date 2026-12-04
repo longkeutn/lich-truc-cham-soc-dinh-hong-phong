@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import { IS_FAMILY_STANDARD_MODE, IS_YOUNG_FAMILY_MODE } from '@/lib/config';
 import { KyNiemInteractiveClient } from '@/components/ky-niem/KyNiemInteractiveClient';
 
 export const metadata: Metadata = {
@@ -30,5 +32,8 @@ export const metadata: Metadata = {
 };
 
 export default function KyNiemPage() {
+  if (IS_YOUNG_FAMILY_MODE || IS_FAMILY_STANDARD_MODE) {
+    notFound();
+  }
   return <KyNiemInteractiveClient />;
 }
