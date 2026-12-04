@@ -191,6 +191,16 @@ export const STORY_CINEMA_SCENES: StoryCinemaScene[] = [
     audioUrl: '/ky-niem/audio/scene-10.mp3',
     tone: 'amber',
   },
+  {
+    id: 'scene-outro',
+    dayBadge: 'LỜI TRI ÂN | GIA ĐÌNH BỐ ĐINH HỒNG PHONG',
+    title: 'Lời cảm ơn gửi tới các bác sĩ, đồng nghiệp và người thân',
+    subtitle:
+      'Trân trọng cảm ơn các bác sĩ BV Đại học Y Hà Nội, BV TWQĐ 108, Ngân hàng mô Việt Đức, quý đồng nghiệp cùng Mẹ và đại gia đình đã luôn đồng hành suốt 77 ngày qua.',
+    imageUrl: '/ky-niem/scene-outro.jpg',
+    audioUrl: '/ky-niem/audio/scene-outro.mp3',
+    tone: 'amber',
+  },
 ];
 
 export const STORY_CHAPTERS: StoryChapterMeta[] = [

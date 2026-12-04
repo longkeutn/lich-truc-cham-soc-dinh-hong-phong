@@ -107,6 +107,7 @@ export function KyNiemInteractiveClient() {
   const [sceneIdx, setSceneIdx] = useState<number>(0);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [isMuted, setIsMuted] = useState<boolean>(false);
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const cinemaAudioRef = useRef<HTMLAudioElement | null>(null);
   const cinemaSectionRef = useRef<HTMLElement | null>(null);
 
@@ -184,6 +185,40 @@ export function KyNiemInteractiveClient() {
 
   const handleToggleCinemaPlay = () => {
     setIsPlaying((prev) => !prev);
+  };
+
+  useEffect(() => {
+    const onFsChange = () => {
+      if (!document.fullscreenElement) {
+        setIsFullscreen(false);
+      }
+    };
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
+
+  const handleToggleFullscreen = async () => {
+    const el = cinemaSectionRef.current;
+    if (!el) return;
+    if (!isFullscreen) {
+      setIsFullscreen(true);
+      if (typeof el.requestFullscreen === 'function') {
+        try {
+          await el.requestFullscreen();
+        } catch {
+          // Fallback to fixed inset-0 CSS fullscreen on iOS Safari
+        }
+      }
+    } else {
+      setIsFullscreen(false);
+      if (document.fullscreenElement && typeof document.exitFullscreen === 'function') {
+        try {
+          await document.exitFullscreen();
+        } catch {
+          // Ignore
+        }
+      }
+    }
   };
 
   const handleSelectScene = (idx: number) => {
@@ -390,7 +425,11 @@ export function KyNiemInteractiveClient() {
         {/* 2. INTERACTIVE STORYBOOK CINEMA PLAYER */}
         <section
           ref={cinemaSectionRef}
-          className="rounded-3xl bg-slate-950 text-white border border-slate-800 shadow-xl overflow-hidden print:hidden"
+          className={
+            isFullscreen
+              ? 'fixed inset-0 z-50 bg-black text-white flex flex-col justify-between overflow-hidden print:hidden'
+              : 'rounded-3xl bg-slate-950 text-white border border-slate-800 shadow-xl overflow-hidden print:hidden'
+          }
         >
           <div className="px-5 py-4 border-b border-slate-800 flex items-center justify-between flex-wrap gap-2">
             <div className="flex items-center gap-2">
@@ -410,7 +449,13 @@ export function KyNiemInteractiveClient() {
           </div>
 
           {/* 16:9 Cinema Stage */}
-          <div className="relative aspect-video bg-black overflow-hidden">
+          <div
+            className={
+              isFullscreen
+                ? 'relative flex-1 bg-black overflow-hidden flex items-center justify-center'
+                : 'relative aspect-video bg-black overflow-hidden'
+            }
+          >
             <img
               key={currentScene.id}
               src={currentScene.imageUrl}
@@ -499,16 +544,12 @@ export function KyNiemInteractiveClient() {
                 </button>
                 <button
                   type="button"
-                  onClick={() =>
-                    setLightboxImage({
-                      url: currentScene.imageUrl,
-                      caption: `${currentScene.dayBadge} - ${currentScene.title}`,
-                    })
-                  }
-                  className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 transition cursor-pointer"
-                  title="Phóng to ảnh cảnh hiện tại"
+                  onClick={handleToggleFullscreen}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/40 text-amber-200 text-xs font-bold transition cursor-pointer"
+                  title={isFullscreen ? 'Thu nhỏ lại' : 'Phóng to toàn màn hình'}
                 >
                   <Maximize2 className="w-4 h-4" />
+                  <span>{isFullscreen ? 'Thu nhỏ' : 'Toàn màn hình'}</span>
                 </button>
               </div>
             </div>
