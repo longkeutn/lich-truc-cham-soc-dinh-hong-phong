@@ -324,7 +324,7 @@ export function KyNiemInteractiveClient() {
             <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-amber-200">
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-300/35">
                 <BookOpen className="w-3.5 h-3.5" />
-                <span>Kỷ Niệm Hành Trình Phục Hồi</span>
+                <span>Nhật Ký 77 Ngày Cùng Bố</span>
               </span>
               <span className="px-3 py-1 rounded-full bg-white/10 border border-white/15 text-slate-100">
                 Hà Nội | 17/09/2026 - 03/12/2026
@@ -336,7 +336,7 @@ export function KyNiemInteractiveClient() {
                 77 Ngày Vượt Bão Của Bố Đinh Hồng Phong
               </h1>
               <p className="text-sm sm:text-lg text-slate-200 leading-relaxed">
-                Ghi lại chặng đường 77 ngày của Bố: từ buổi sáng mưa lớn 17/09, ca mổ giải áp tại Bệnh viện Đại học Y Hà Nội, những buổi tập đi ở Viện 108 đến ngày ghép sọ xong và trở về nhà cùng con cháu.
+                Từ buổi sáng mưa lớn 17/09 đầy hốt hoảng, những giờ đứng lặng ngoài phòng mổ Đại học Y Hà Nội, từng bước tập đi bên Mẹ ở Viện 108, cho tới ngày mảnh xương sọ trở về trọn vẹn và Bố bước qua cánh cửa nhà mình.
               </p>
             </div>
 
@@ -347,7 +347,7 @@ export function KyNiemInteractiveClient() {
                 className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 text-sm font-black shadow-lg transition cursor-pointer"
               >
                 <Play className="w-4 h-4 fill-slate-950" />
-                <span>Xem phim kể chuyện (10 chặng)</span>
+                <span>Xem phim kể chuyện ({STORY_CINEMA_SCENES.length} cảnh)</span>
               </button>
               <button
                 type="button"
@@ -392,10 +392,10 @@ export function KyNiemInteractiveClient() {
               <Film className="w-5 h-5 text-amber-400" />
               <div>
                 <h2 className="text-sm sm:text-base font-black text-white">
-                  Phim Kể Chuyện Minh Họa (10 Phân Cảnh - Có Giọng Đọc)
+                  Phim Kể Chuyện Minh Họa ({STORY_CINEMA_SCENES.length} Phân Cảnh - Có Giọng Đọc)
                 </h2>
                 <p className="text-xs text-slate-400">
-                  Bấm phát để tự động chuyển cảnh kèm giọng kể ấm áp về hành trình 77 ngày
+                  Bấm phát để tự động chuyển cảnh kèm giọng kể về chặng đường 77 ngày của Bố
                 </p>
               </div>
             </div>
@@ -733,6 +733,39 @@ export function KyNiemInteractiveClient() {
                         )}
                       </div>
                     )}
+                    {milestone.secondaryImageUrl && (
+                      <div className="relative bg-slate-900 border-t border-slate-800 group">
+                        <img
+                          src={milestone.secondaryImageUrl}
+                          alt={milestone.secondaryImageCaption || milestone.title}
+                          className="w-full max-h-[420px] object-cover cursor-pointer"
+                          onClick={() =>
+                            setLightboxImage({
+                              url: milestone.secondaryImageUrl!,
+                              caption: milestone.secondaryImageCaption || milestone.title,
+                            })
+                          }
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setLightboxImage({
+                              url: milestone.secondaryImageUrl!,
+                              caption: milestone.secondaryImageCaption || milestone.title,
+                            })
+                          }
+                          className="absolute top-3 right-3 p-2 rounded-xl bg-black/60 hover:bg-black/80 text-white opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition cursor-pointer print:hidden"
+                          title="Phóng to tranh minh họa"
+                        >
+                          <Maximize2 className="w-4 h-4" />
+                        </button>
+                        {milestone.secondaryImageCaption && (
+                          <p className="px-4 py-2 bg-slate-950/90 text-rose-100/95 text-xs font-medium italic">
+                            {milestone.secondaryImageCaption}
+                          </p>
+                        )}
+                      </div>
+                    )}
 
                     <div className="p-5 sm:p-6 space-y-3.5">
                       <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -846,7 +879,7 @@ export function KyNiemInteractiveClient() {
               Lời Cảm Ơn Từ Gia Đình
             </h2>
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              Hành trình hơn hai tháng qua giúp cả nhà thấm thía giá trị của sự kịp thời, tận tâm từ các bác sĩ và tình cảm mọi người dành cho Bố.
+              77 ngày đi qua giữa lo âu và hy vọng, gia đình luôn ghi nhớ từng bàn tay đã kịp thời cứu giúp, chữa trị và nắm chặt lấy tay Bố trong những lúc khó khăn nhất.
             </p>
           </div>
 
