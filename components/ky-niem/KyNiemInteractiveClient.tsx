@@ -214,7 +214,7 @@ export function KyNiemInteractiveClient() {
     const shareUrl = typeof window !== 'undefined' ? window.location.href : '';
     const shareTitle = '77 Ngày Vượt Bão - Kỷ Niệm Hành Trình Phục Hồi Của Bố Đinh Hồng Phong';
     const shareText =
-      'Sau 77 ngày đầy thử thách (17/09 - 03/12/2026), Bố Đinh Hồng Phong đã ghép sọ thành công và bình an trở về nhà. Gia đình xin gửi tới mọi người cuốn nhật ký kỷ niệm nhỏ này như một lời cảm ơn sâu sắc vì đã luôn hỏi thăm, cầu chúc và đồng hành cùng Bố:';
+      'Sau 77 ngày điều trị (17/09 - 03/12/2026), Bố Đinh Hồng Phong đã ghép sọ thành công và bình an về nhà. Gia đình xin gửi tới mọi người cuốn nhật ký kỷ niệm nhỏ này thay lời cảm ơn vì đã luôn hỏi thăm, cầu chúc và ở bên Bố:';
 
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
       try {
@@ -336,7 +336,7 @@ export function KyNiemInteractiveClient() {
                 77 Ngày Vượt Bão Của Bố Đinh Hồng Phong
               </h1>
               <p className="text-sm sm:text-lg text-slate-200 leading-relaxed">
-                Từ rạng sáng biến cố mưa lớn ngày 17/09, ca mổ giải áp giờ vàng tại Bệnh viện Đại học Y Hà Nội, những bước chân đầu tiên tại Viện 108, đến ca ghép sọ tự thân thành công và ngày Bố bình an trở về trong vòng tay đại gia đình.
+                Ghi lại chặng đường 77 ngày của Bố: từ buổi sáng mưa lớn 17/09, ca mổ giải áp tại Bệnh viện Đại học Y Hà Nội, những buổi tập đi ở Viện 108 đến ngày ghép sọ xong và trở về nhà cùng con cháu.
               </p>
             </div>
 
@@ -545,13 +545,13 @@ export function KyNiemInteractiveClient() {
             <div>
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-extrabold">
                 <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-                <span>Đối chiếu phép màu hồi phục</span>
+                <span>Nhìn lại chặng đường 77 ngày</span>
               </span>
               <h2 className="text-xl sm:text-2xl font-black text-slate-900 mt-2">
-                Ngày 1 (17/09) - Ngày 77 (03/12): Hai Thế Giới Khác Biệt
+                Từ sáng 17/09 đến ngày 03/12 Bố về nhà
               </h2>
               <p className="text-xs sm:text-sm text-slate-600 mt-1">
-                Kéo thanh trượt ngang bên dưới để cảm nhận trọn vẹn chặng đường 77 ngày kiên cường của Bố.
+                Kéo thanh trượt ngang bên dưới để so sánh ngày đầu tiên và ngày Bố trở về bên đại gia đình.
               </p>
             </div>
           </div>
@@ -843,10 +843,10 @@ export function KyNiemInteractiveClient() {
               <span>Góc Tri Ân</span>
             </span>
             <h2 className="text-2xl sm:text-3xl font-black text-slate-900">
-              Lời Cảm Ơn Từ Trái Tim Gia Đình
+              Lời Cảm Ơn Từ Gia Đình
             </h2>
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              77 ngày vượt bão thành công là sự kết tinh của y đức tận tâm, tình đồng nghiệp ấm áp và sự đồng lòng yêu thương của cả đại gia đình.
+              Hành trình hơn hai tháng qua giúp cả nhà thấm thía giá trị của sự kịp thời, tận tâm từ các bác sĩ và tình cảm mọi người dành cho Bố.
             </p>
           </div>
 
