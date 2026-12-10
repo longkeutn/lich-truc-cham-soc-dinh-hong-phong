@@ -395,8 +395,8 @@ export function QuickVitalsSection({
         />
 
       <VitalsSymptomSelector
+        key={profileType}
         profileType={profileType}
-        patientDisplayName={patientDisplayName}
         note={note}
         onChangeNote={setNote}
       />

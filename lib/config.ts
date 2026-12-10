@@ -1785,26 +1785,24 @@ export const VITALS_QUICK_NOTE_TAGS: VitalsQuickNoteTag[] = [
   },
 ];
 
+function quickNoteTagPattern(tagValue: string, flags = 'i'): RegExp {
+  const escapedValue = tagValue.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(^|[,;\\r\\n])\\s*${escapedValue}\\s*(?=$|[,;\\r\\n])`, flags);
+}
+
 export function isQuickNoteTagSelected(currentNote: string, tagValue: string): boolean {
-  if (!currentNote.trim()) return false;
-  const parts = currentNote
-    .split(/[;,]/)
-    .map((s) => s.trim().toLowerCase())
-    .filter(Boolean);
-  return parts.includes(tagValue.toLowerCase());
+  return quickNoteTagPattern(tagValue).test(currentNote);
 }
 
 export function toggleQuickNoteTag(currentNote: string, tagValue: string): string {
-  const rawParts = currentNote
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
-  const idx = rawParts.findIndex((p) => p.toLowerCase() === tagValue.toLowerCase());
-  if (idx >= 0) {
-    rawParts.splice(idx, 1);
-    return rawParts.join(', ');
+  const note = currentNote.trim();
+  const withoutTag = note.replace(quickNoteTagPattern(tagValue, 'gi'), '');
+  if (withoutTag === note) {
+    return note ? `${note}, ${tagValue}` : tagValue;
   }
-  return [...rawParts, tagValue].join(', ');
+
+  // Giữ nguyên câu và dấu câu của ghi chú nhập tay khi bỏ thẻ.
+  return withoutTag.replace(/^[,;]\s*/, '').trim();
 }
 
 export const GENERAL_VITALS_QUICK_NOTE_TAGS: VitalsQuickNoteTag[] = [
@@ -2000,7 +1998,7 @@ export const YOUNG_FAMILY_VITALS_QUICK_NOTE_TAGS: VitalsQuickNoteTag[] = [
     label: '😵 Hơi choáng / hạ HA tư thế',
     tone: 'warn',
     clinicalTip:
-      'Huyết áp nền quanh ~100/65 mmHg; khi đang dùng thuốc giãn cơ/thần kinh (Myonal, Lyrica), cần ngồi thõng chân ở mép giường 1-2 phút trước khi đứng dậy để tránh choáng ngã.',
+      'Ghi lại tư thế lúc thấy choáng, thời điểm xuất hiện và huyết áp đo được.',
   },
   {
     id: 'yf_insomnia',

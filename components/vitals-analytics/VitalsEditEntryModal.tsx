@@ -15,11 +15,8 @@ import {
   evaluateVitalReading,
   normalizeDateStr,
   normalizeTimeStr,
-  getQuickNoteTagsForProfile,
-  isQuickNoteTagSelected,
-  toggleQuickNoteTag,
-  OMRON_HEM7183_VITALS_TAGS,
 } from '@/lib/config';
+import { VitalsSymptomSelector } from '../today-dashboard/VitalsSymptomSelector';
 import { ALL_SLOTS } from './vitalsAnalyticsTypes';
 
 interface VitalsEditEntryModalProps {
@@ -72,8 +69,6 @@ export function VitalsEditEntryModal({
     if (!s || !d || s < 40 || d < 25) return null;
     return evaluateVitalReading({ sys: s, dia: d, pulse: p }, bpThresholds, patientName);
   }, [editSys, editDia, editPulse, bpThresholds, patientName]);
-
-  const quickTags = useMemo(() => getQuickNoteTagsForProfile(profileType), [profileType]);
 
   if (!entry) return null;
 
@@ -262,34 +257,18 @@ export function VitalsEditEntryModal({
             )}
           </div>
 
-          <div>
-            <label className="block text-sm sm:text-base font-extrabold text-text-body mb-1.5">
-              Ghi chú tình trạng &amp; Cảnh báo Omron
+          <div className="space-y-2">
+            <VitalsSymptomSelector
+              key={`${entry.id}-${profileType}`}
+              profileType={profileType}
+              note={editNote}
+              onChangeNote={setEditNote}
+            />
+            <label htmlFor="vitals-edit-note" className="block text-sm font-bold text-text-body">
+              Ghi chú thêm
             </label>
-            <div className="flex flex-wrap gap-1.5 mb-2">
-              {(profileType === 'pediatric'
-                ? quickTags
-                : [quickTags[0], ...OMRON_HEM7183_VITALS_TAGS, ...quickTags.slice(1)].filter(Boolean)
-              ).map((tag) => {
-                const selected = isQuickNoteTagSelected(editNote, tag.value);
-                return (
-                  <button
-                    key={tag.id}
-                    type="button"
-                    onClick={() => setEditNote(toggleQuickNoteTag(editNote, tag.value))}
-                    className={`min-h-[40px] px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold border transition cursor-pointer ${
-                      selected
-                        ? 'bg-teal-100 text-medical-dark border-teal-400 font-extrabold'
-                        : 'bg-slate-50 text-text-body border-border-card hover:bg-slate-100'
-                    }`}
-                  >
-                    {selected && <span className="mr-1 text-[11px]">✓</span>}
-                    {tag.label}
-                  </button>
-                );
-              })}
-            </div>
             <textarea
+              id="vitals-edit-note"
               rows={2}
               value={editNote}
               onChange={(e) => setEditNote(e.target.value)}
