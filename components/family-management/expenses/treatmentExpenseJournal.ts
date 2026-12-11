@@ -23,19 +23,20 @@ export const TREATMENT_EXPENSE_OPTIONS = [
 
 export const TREATMENT_EXPENSE_LABELS = {
   spent: 'Đã chi cho điều trị và chăm sóc Bố',
-  family: 'Gia đình đã gửi để lo cho Bố',
+  family: 'Gia đình đã gửi Thành Long để chi cho Bố',
   refund: 'Tiền nhận lại từ bệnh viện',
 };
 
 export const TREATMENT_PAYMENT_LABELS: Record<PaymentSource, string> = {
-  fund_or_advance: 'Thanh toán',
-  direct_member: 'Chi trực tiếp',
-  advance_reimbursed: 'Đã nhận lại tiền đã chi',
+  fund_or_advance: 'Chưa xác định nguồn tiền',
+  family_sent: 'Dùng tiền người nhà gửi',
+  direct_member: 'Chi bằng tiền cá nhân',
+  advance_reimbursed: 'Khoản cá nhân đã được gửi lại đủ',
   advance_settled: 'Bảng kê đã tính vào tạm ứng',
 };
 
 export function getTreatmentCategoryLabel(category: ExpenseEntry['category'], fallback: string) {
-  if (category === 'family_contrib') return 'Gia đình gửi';
+  if (category === 'family_contrib') return 'Gửi Thành Long để chi cho Bố';
   if (category === 'insurance_support') return TREATMENT_EXPENSE_LABELS.refund;
   if (category === 'internal_transfer') return 'Tiền chuyển giữa người nhà';
   return fallback;
@@ -129,15 +130,81 @@ export function getTreatmentExpenseParts(totals: TreatmentExpenseGroup['totals']
 }
 
 export function describeTreatmentExpense(entry: ExpenseEntry) {
-  if (entry.type === 'in') return { sign: '+', label: '' };
+  if (entry.type === 'in') {
+    const label = entry.category !== 'insurance_support' ? ''
+      : isPersonalHospitalRefund(entry) ? 'Hoàn vào phần tiền cá nhân'
+        : entry.paymentSource === 'family_sent' ? 'Hoàn từ khoản tiền người nhà gửi' : 'Chưa xác định nguồn tiền';
+    return { sign: '+', label };
+  }
   if (entry.category === 'internal_transfer') {
     return { sign: '', label: 'Tiền chuyển giữa người nhà' };
   }
   const source = normalizePaymentSource(entry.paymentSource);
   return {
     sign: source === 'advance_settled' ? '' : '-',
-    label: source === 'fund_or_advance' ? '' : TREATMENT_PAYMENT_LABELS[source],
+    label: TREATMENT_PAYMENT_LABELS[source],
   };
+}
+
+export function treatmentExpenseTitle(entry: ExpenseEntry) {
+  if (entry.category !== 'family_contrib') return entry.title;
+  return entry.title.replace(/Gửi vào quỹ chăm sóc bố/giu, 'Gửi Thành Long để chi cho Bố');
+}
+
+export function treatmentExpensePerson(entry: ExpenseEntry) {
+  const person = entry.personName?.trim();
+  if (entry.category === 'family_contrib') {
+    return person ? `${person} gửi Thành Long` : 'Người nhận: Thành Long';
+  }
+  if (!person) return '';
+  if (entry.type === 'out') return `Người thanh toán: ${person}`;
+  if (entry.category === 'insurance_support') return `Người nhận tiền viện hoàn: ${person}`;
+  if (entry.category === 'family_reimbursement') return `Người nhận tiền gửi lại: ${person}`;
+  return `Người gửi: ${person}`;
+}
+
+// The family confirmed these two historical refunds were received against personal payments.
+const confirmedLegacyRefunds = new Map<string, TreatmentExpenseStage>([
+  ['exp-1792727101971', STROKE_ADMISSION],
+  ['exp-1792727302779', REHAB_108],
+]);
+
+export function isPersonalHospitalRefund(entry: ExpenseEntry) {
+  return entry.type === 'in' && entry.category === 'insurance_support' &&
+    (entry.paymentSource === 'direct_member' ||
+      (normalizePaymentSource(entry.paymentSource) === 'fund_or_advance' &&
+        entry.personName?.trim() === 'Thành Long' &&
+        confirmedLegacyRefunds.get(entry.id) === getTreatmentEpisode(entry)));
+}
+
+export function reconcileTreatmentPerson(groups: TreatmentExpenseGroup[], person: string) {
+  return groups.flatMap((group) => {
+    const entries = group.entries.filter((entry) => entry.personName?.trim() === person && (
+      (entry.type === 'out' && entry.category !== 'internal_transfer' && entry.paymentSource !== 'advance_settled') ||
+      (entry.type === 'in' && ['insurance_support', 'family_reimbursement'].includes(entry.category))
+    ));
+    if (!entries.length) return [];
+
+    let paidPersonally = 0;
+    let hospitalRefund = 0;
+    let familyReturned = 0;
+    let pending = false;
+    for (const entry of entries) {
+      if (entry.type === 'out') {
+        if (entry.paymentSource === 'direct_member') paidPersonally += entry.amount;
+        if (normalizePaymentSource(entry.paymentSource) === 'fund_or_advance') pending = true;
+      } else if (entry.category === 'family_reimbursement') {
+        familyReturned += entry.amount;
+      } else if (isPersonalHospitalRefund(entry)) {
+        hospitalRefund += entry.amount;
+      } else if (entry.paymentSource !== 'family_sent') {
+        pending = true;
+      }
+    }
+
+    return [{ ...group, entries, paidPersonally, hospitalRefund, familyReturned,
+      remaining: paidPersonally - hospitalRefund - familyReturned, pending }];
+  });
 }
 
 export function buildTreatmentExpenseReportText({
@@ -180,14 +247,14 @@ export function buildTreatmentExpenseReportText({
   }
   if (includeDonors && donors.length > 0) {
     text.push('', 'Các khoản gia đình gửi');
-    donors.forEach(({ name, amount }) => text.push(`• ${name} · ${formatVND(amount)}`));
+    donors.forEach(({ name, amount }) => text.push(`• ${name} gửi Thành Long · ${formatVND(amount)}`));
   }
   if (includeDetails && entries.length > 0) {
     text.push('', 'Nhật ký theo ngày');
     for (const entry of sortExpenseJournal(entries)) {
       const { sign, label } = describeTreatmentExpense(entry);
-      const details = [entry.personName, label].filter(Boolean).join(' · ');
-      text.push(`• ${formatDateVN(entry.date)} · ${entry.title} · ${sign}${formatVND(entry.amount)}${details ? ` (${details})` : ''}`);
+      const details = [treatmentExpensePerson(entry), label].filter(Boolean).join(' · ');
+      text.push(`• ${formatDateVN(entry.date)} · ${treatmentExpenseTitle(entry)} · ${sign}${formatVND(entry.amount)}${details ? ` (${details})` : ''}`);
     }
   }
   return text.join('\n');

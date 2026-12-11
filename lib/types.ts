@@ -265,12 +265,14 @@ export type ExpenseCategory =
   | 'other_expense'     // Chi phí khác
   // Danh mục Khoản Thu ('in')
   | 'family_contrib'    // Gia đình chuyển vào quỹ
+  | 'family_reimbursement' // Người nhà gửi lại tiền cá nhân đã chi
   | 'insurance_support' // Hoàn trả tạm ứng / BHYT thanh toán
   | 'visitation_gift'   // Tiền thăm hỏi hỗ trợ
   | 'other_income';     // Khoản thu khác
 
 export type PaymentSource =
   | 'fund_or_advance'
+  | 'family_sent'
   | 'direct_member'
   | 'advance_reimbursed'
   | 'advance_settled';

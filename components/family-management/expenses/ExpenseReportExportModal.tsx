@@ -21,6 +21,8 @@ import {
   describeTreatmentExpense,
   getTreatmentExpenseParts,
   sortExpenseJournal,
+  treatmentExpensePerson,
+  treatmentExpenseTitle,
   type TreatmentExpenseGroup,
 } from './treatmentExpenseJournal';
 
@@ -387,7 +389,7 @@ export default function ExpenseReportExportModal({
               <ul className="divide-y divide-slate-100">
                 {familyContributions.map(({ name, amount }) => (
                   <li key={name} className="flex justify-between gap-3 py-2 text-xs">
-                    <span>{name}</span>
+                    <span>{name} gửi Thành Long</span>
                     <span className="font-semibold tabular-nums">{formatVND(amount)}</span>
                   </li>
                 ))}
@@ -443,15 +445,16 @@ export default function ExpenseReportExportModal({
               <div className={`divide-y divide-slate-100 text-xs ${treatmentGroups ? '' : 'max-h-60 overflow-y-auto'}`}>
                 {(treatmentGroups ? sortExpenseJournal(reportData.list) : reportData.list).map((item) => {
                   const detail = treatmentGroups ? describeTreatmentExpense(item) : undefined;
+                  const person = treatmentGroups ? treatmentExpensePerson(item) : item.personName;
                   return (
                   <div key={item.id} className="py-1.5 flex items-center justify-between gap-2">
                     <div className="min-w-0">
                       <span className="font-bold text-slate-600 mr-1.5">
                         {formatDateVN(item.date)}
                       </span>
-                      <span className="font-semibold text-slate-800">{item.title}</span>
-                      {item.personName && (
-                        <span className="text-slate-600 ml-1">({item.personName})</span>
+                      <span className="font-semibold text-slate-800">{treatmentGroups ? treatmentExpenseTitle(item) : item.title}</span>
+                      {person && (
+                        <span className="text-slate-600 ml-1">({person})</span>
                       )}
                       {detail?.label && <span className="text-slate-600 ml-1">· {detail.label}</span>}
                     </div>

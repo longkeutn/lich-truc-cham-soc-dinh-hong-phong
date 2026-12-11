@@ -35,6 +35,8 @@ import {
   getTreatmentEpisodeLabel,
   sortExpenseJournal,
   TREATMENT_PAYMENT_LABELS,
+  treatmentExpensePerson,
+  treatmentExpenseTitle,
   type TreatmentExpenseGroup,
 } from './treatmentExpenseJournal';
 
@@ -112,8 +114,9 @@ export default function ExpenseTransactionList({
       if (dateTo && item.date > dateTo) return false;
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase().trim();
-        const matchTitle = (item.title || '').toLowerCase().includes(q);
-        const matchPerson = (item.personName || '').toLowerCase().includes(q);
+        const matchTitle = (usesTreatmentEpisodes ? treatmentExpenseTitle(item) : item.title).toLowerCase().includes(q);
+        const matchPerson = (usesTreatmentEpisodes ? treatmentExpensePerson(item) : item.personName || '')
+          .toLowerCase().includes(q);
         const matchNote = (item.note || '').toLowerCase().includes(q);
         const label = CATEGORY_CONFIG[item.category]?.label || '';
         const matchCat = (usesTreatmentEpisodes ? getTreatmentCategoryLabel(item.category, label) : label)
@@ -381,8 +384,7 @@ export default function ExpenseTransactionList({
                             {stgInfo.icon} {stgInfo.shortLabel}
                           </span>
                         )}
-                        {isOut && item.category !== 'internal_transfer' &&
-                          (!usesTreatmentEpisodes || paySrc !== 'fund_or_advance') && (
+                        {isOut && item.category !== 'internal_transfer' && (
                           <span
                             className={`text-xs font-bold px-2 py-0.5 rounded-md border ${paySrcInfo.badgeClass}`}
                           >
@@ -392,18 +394,16 @@ export default function ExpenseTransactionList({
                       </div>
 
                       <h5 className="text-sm sm:text-base font-extrabold text-slate-900 mt-1 break-words">
-                        {item.title}
+                        {usesTreatmentEpisodes ? treatmentExpenseTitle(item) : item.title}
                       </h5>
 
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 mt-1 text-xs text-slate-600">
-                        {item.personName && (
+                        {(usesTreatmentEpisodes ? treatmentExpensePerson(item) : item.personName) && (
                           <span className="inline-flex items-center gap-1 font-semibold text-slate-700">
                             <User className="w-3.5 h-3.5 text-slate-500" />
-                            {isOut
+                            {usesTreatmentEpisodes ? treatmentExpensePerson(item) : isOut
                               ? 'Người thanh toán: ' + item.personName
-                              : usesTreatmentEpisodes && item.category === 'insurance_support'
-                                ? 'Người nhận tại viện: ' + item.personName
-                                : 'Người gửi: ' + item.personName}
+                              : 'Người gửi: ' + item.personName}
                           </span>
                         )}
                         {item.note && (

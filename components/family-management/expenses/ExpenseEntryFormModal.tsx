@@ -24,9 +24,11 @@ import {
 import {
   getTreatmentCategoryLabel,
   getTreatmentEpisode,
+  isPersonalHospitalRefund,
   makeTreatmentExpenseStage,
   TREATMENT_EXPENSE_OPTIONS,
   TREATMENT_PAYMENT_LABELS,
+  treatmentExpenseTitle,
   type TreatmentExpenseGroup,
 } from './treatmentExpenseJournal';
 
@@ -83,9 +85,10 @@ export default function ExpenseEntryFormModal({
           : 'emergency';
       setFormStage(usesTreatmentEpisodes ? getTreatmentEpisode(editingEntry) : safeStage);
       setFormCategory(editingEntry.category);
-      setFormTitle(editingEntry.title);
+      setFormTitle(usesTreatmentEpisodes ? treatmentExpenseTitle(editingEntry) : editingEntry.title);
       setFormPersonName(editingEntry.personName || '');
-      setFormPaymentSource(normalizePaymentSource(editingEntry.paymentSource));
+      setFormPaymentSource(usesTreatmentEpisodes && isPersonalHospitalRefund(editingEntry)
+        ? 'direct_member' : normalizePaymentSource(editingEntry.paymentSource));
       setFormNote(editingEntry.note || '');
       setFormReceiptImage(editingEntry.receiptImage || '');
     } else {
@@ -107,7 +110,7 @@ export default function ExpenseEntryFormModal({
   if (!isOpen) return null;
 
   const availableCategories = (Object.keys(CATEGORY_CONFIG) as ExpenseCategory[]).filter(
-    (k) => CATEGORY_CONFIG[k].type === formType
+    (k) => CATEGORY_CONFIG[k].type === formType && (usesTreatmentEpisodes || k !== 'family_reimbursement')
   );
   const episodeOptions = new Map<TreatmentExpenseStage, string>(
     TREATMENT_EXPENSE_OPTIONS.map(({ id, label }) => [id, label])
@@ -115,6 +118,7 @@ export default function ExpenseEntryFormModal({
   treatmentGroups?.forEach(({ id, label }) => episodeOptions.set(id, label));
 
   const handleSwitchFormType = (nextType: ExpenseType) => {
+    if (nextType !== formType && usesTreatmentEpisodes) setFormPaymentSource('fund_or_advance');
     setFormType(nextType);
     if (nextType === 'out' && CATEGORY_CONFIG[formCategory]?.type !== 'out') {
       setFormCategory('medicine');
@@ -152,6 +156,13 @@ export default function ExpenseEntryFormModal({
       showToast('Nhập tên đợt điều trị mới.', 'warn');
       return;
     }
+    if (usesTreatmentEpisodes && formStage === 'episode:other' && (
+      formCategory === 'family_reimbursement' ||
+      (formCategory === 'insurance_support' && formPaymentSource === 'direct_member')
+    )) {
+      showToast('Chọn đợt điều trị để đối chiếu khoản tiền nhận lại.', 'warn');
+      return;
+    }
 
     setIsSaving(true);
     try {
@@ -165,7 +176,8 @@ export default function ExpenseEntryFormModal({
         category: formCategory,
         title: formTitle.trim(),
         personName: formPersonName.trim() || undefined,
-        paymentSource: formType === 'out' ? formPaymentSource : 'fund_or_advance',
+        paymentSource: formType === 'out' || (usesTreatmentEpisodes && formCategory === 'insurance_support')
+          ? formPaymentSource : 'fund_or_advance',
         note: formNote.trim() || undefined,
         receiptImage: formReceiptImage || undefined,
         createdAt: editingEntry?.createdAt || nowIso,
@@ -262,10 +274,12 @@ export default function ExpenseEntryFormModal({
           {formType === 'out' && formCategory !== 'internal_transfer' && (
             <div className="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 space-y-2">
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-                {usesTreatmentEpisodes ? 'Cách ghi khoản chi' : 'Nguồn tiền chi trả *'}
+                {usesTreatmentEpisodes ? 'Nguồn tiền thanh toán' : 'Nguồn tiền chi trả *'}
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {(Object.keys(PAYMENT_SOURCE_CONFIG) as PaymentSource[]).map((src) => {
+                {(Object.keys(PAYMENT_SOURCE_CONFIG) as PaymentSource[]).filter(
+                  (src) => usesTreatmentEpisodes || src !== 'family_sent',
+                ).map((src) => {
                   const cfg = PAYMENT_SOURCE_CONFIG[src];
                   const active = formPaymentSource === src;
                   return (
@@ -293,6 +307,9 @@ export default function ExpenseEntryFormModal({
                   );
                 })}
               </div>
+              {usesTreatmentEpisodes && formPaymentSource === 'family_sent' && (
+                <p className="text-xs text-slate-600">Có thể ghi tên người gửi hoặc thông tin khoản chuyển trong ghi chú.</p>
+              )}
             </div>
           )}
 
@@ -358,7 +375,10 @@ export default function ExpenseEntryFormModal({
             </label>
             <select
               value={formCategory}
-              onChange={(e) => setFormCategory(e.target.value as ExpenseCategory)}
+              onChange={(e) => {
+                setFormCategory(e.target.value as ExpenseCategory);
+                if (formType === 'in') setFormPaymentSource('fund_or_advance');
+              }}
               className="w-full min-h-[48px] px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold text-slate-800"
             >
               {availableCategories.map((cat) => (
@@ -370,6 +390,21 @@ export default function ExpenseEntryFormModal({
               ))}
             </select>
           </div>
+
+          {usesTreatmentEpisodes && formCategory === 'insurance_support' && (
+            <label className="block text-xs font-bold text-slate-700">
+              Khoản viện hoàn thuộc nguồn tiền nào?
+              <select
+                value={formPaymentSource}
+                onChange={(e) => setFormPaymentSource(e.target.value as PaymentSource)}
+                className="mt-1 w-full min-h-[48px] rounded-xl border border-slate-300 bg-white px-3 text-sm"
+              >
+                <option value="fund_or_advance">Chưa xác định</option>
+                <option value="direct_member">Tiền cá nhân của người nhận đã chi trong đợt này</option>
+                <option value="family_sent">Tiền người nhà gửi để chi</option>
+              </select>
+            </label>
+          )}
 
           <div>
             <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
@@ -389,7 +424,7 @@ export default function ExpenseEntryFormModal({
             {CATEGORY_CONFIG[formCategory]?.suggestions?.length > 0 && (
               <div className="flex flex-wrap gap-1.5 mt-2">
                 {(usesTreatmentEpisodes && formCategory === 'family_contrib'
-                  ? ['Gia đình gửi để chăm sóc Bố']
+                  ? ['Gửi Thành Long để chi cho Bố']
                   : CATEGORY_CONFIG[formCategory].suggestions).map((sug) => (
                   <button
                     key={sug}
@@ -407,9 +442,19 @@ export default function ExpenseEntryFormModal({
           <div>
             <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
               {formType === 'in'
-                ? usesTreatmentEpisodes ? 'Người gửi hoặc người nhận tại viện' : 'Người gửi vào quỹ / Nguồn đóng góp'
+                ? usesTreatmentEpisodes
+                  ? formCategory === 'insurance_support' ? 'Người nhận tiền viện hoàn'
+                    : formCategory === 'family_reimbursement' ? 'Người nhận tiền gửi lại'
+                    : 'Người gửi tiền'
+                  : 'Người gửi vào quỹ / Nguồn đóng góp'
                 : 'Người trực tiếp đi thanh toán (Tùy chọn)'}
             </label>
+            {usesTreatmentEpisodes && formCategory === 'family_contrib' && (
+              <p className="mb-1.5 text-xs text-slate-600">Người nhận để chi cho Bố là Thành Long.</p>
+            )}
+            {usesTreatmentEpisodes && formCategory === 'family_reimbursement' && (
+              <p className="mb-1.5 text-xs text-slate-600">Chọn đúng đợt điều trị và ghi tên người gửi lại trong ghi chú.</p>
+            )}
             {formType === 'out' && !usesTreatmentEpisodes && (
               <p className="text-xs text-slate-600 mb-1.5">
                 Ghi tên để tiện nhớ ai đã đi đóng/mua khoản này. Mọi khoản chi đều tính chung vào quỹ.
@@ -417,6 +462,10 @@ export default function ExpenseEntryFormModal({
             )}
             <input
               type="text"
+              required={usesTreatmentEpisodes && (
+                formCategory === 'family_reimbursement' ||
+                (formPaymentSource === 'direct_member' && formCategory !== 'internal_transfer')
+              )}
               value={formPersonName}
               onChange={(e) => setFormPersonName(e.target.value)}
               placeholder={usesTreatmentEpisodes ? 'Chọn bên dưới hoặc nhập tên'

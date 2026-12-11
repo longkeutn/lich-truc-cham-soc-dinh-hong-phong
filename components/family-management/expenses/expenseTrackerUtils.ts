@@ -32,6 +32,13 @@ export const PAYMENT_SOURCE_CONFIG: Record<
     badgeClass: 'bg-amber-50 text-amber-900 border-amber-300',
     description: 'Thành viên tự bỏ tiền túi trả trước; Quỹ chung chưa hoàn lại khoản này',
   },
+  family_sent: {
+    label: 'Tiền người nhà gửi',
+    shortLabel: 'Tiền người nhà gửi',
+    icon: '👪',
+    badgeClass: 'bg-sky-50 text-sky-800 border-sky-200',
+    description: 'Dùng tiền người nhà gửi để thanh toán',
+  },
   advance_reimbursed: {
     label: 'Đã đối trừ từ Quỹ',
     shortLabel: 'Đã hoàn từ Quỹ',
@@ -51,6 +58,7 @@ export const PAYMENT_SOURCE_CONFIG: Record<
 export function normalizePaymentSource(src?: PaymentSource | string): PaymentSource {
   if (
     src === 'direct_member' ||
+    src === 'family_sent' ||
     src === 'advance_reimbursed' ||
     src === 'advance_settled' ||
     src === 'fund_or_advance'
@@ -211,6 +219,13 @@ export const CATEGORY_CONFIG: Record<
       'Khoản chi trả từ bảo hiểm y tế',
     ],
   },
+  family_reimbursement: {
+    label: 'Gia đình gửi lại tiền đã chi',
+    icon: '↩️',
+    type: 'in',
+    badgeClass: 'bg-sky-50 text-sky-800 border-sky-200',
+    suggestions: [],
+  },
   visitation_gift: {
     label: 'Tiền thăm hỏi hỗ trợ',
     icon: '🎁',
@@ -360,6 +375,7 @@ function aggregateExpenseLedger(expenses: ExpenseEntry[]) {
         : 'emergency';
 
     if (item.type === 'in') {
+      if (item.category === 'family_reimbursement') continue;
       const contributor = (item.personName || 'Quỹ gia đình / Khác').trim();
       if (item.category === 'insurance_support') {
         totalRefundIn += amt;

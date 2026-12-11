@@ -7,6 +7,8 @@ import {
   getTreatmentEpisode,
   groupTreatmentExpenses,
   makeTreatmentExpenseStage,
+  reconcileTreatmentPerson,
+  treatmentExpensePerson,
 } from '../components/family-management/expenses/treatmentExpenseJournal';
 
 function expense(id: string, fields: Partial<ExpenseEntry>): ExpenseEntry {
@@ -49,9 +51,37 @@ test('grouped hospital costs keep deposits and refunds and count the bill once',
     includeGroups: true, includeDonors: false, includeDetails: true,
   });
   assert.match(report, /Viện phí sau khi nhận lại tạm ứng 2\.800\.000 đ/);
-  assert.match(report, /Phí bảo quản sọ · -300\.000 đ \(Chi trực tiếp\)/);
+  assert.match(report, /Phí bảo quản sọ · -300\.000 đ \(Chi bằng tiền cá nhân\)/);
   assert.match(report, /Bảng kê ghép sọ · 2\.800\.000 đ/);
   assert.doesNotMatch(report, /quỹ chung|cần hoàn/i);
+});
+
+test('personal payments and their refunds are reconciled by person and episode', () => {
+  const personName = 'Thành Long';
+  const stroke = { date: '2026-09-17', stage: 'episode:stroke-admission', personName } as const;
+  const rehab = { date: '2026-09-28', stage: 'episode:rehab-108', personName } as const;
+  const lateOctober = { date: '2026-10-29', stage: 'episode:october-emergency', personName } as const;
+  const entries = [
+    expense('personal', { ...stroke, amount: 46_500_000, paymentSource: 'direct_member' }),
+    expense('family-payment', { ...stroke, amount: 50_000_000, paymentSource: 'family_sent' }),
+    expense('sent', { ...stroke, type: 'in', category: 'family_contrib', amount: 50_000_000, personName: 'Thanh Hằng' }),
+    expense('exp-1792727101971', { ...stroke, type: 'in', category: 'insurance_support', amount: 3_750_000 }),
+    expense('rehab-personal', { ...rehab, amount: 20_000_000, paymentSource: 'direct_member' }),
+    expense('exp-1792727302779', { ...rehab, type: 'in', category: 'insurance_support', amount: 9_250_000 }),
+    expense('unclear-payment', { ...lateOctober, amount: 3_000_000 }),
+    expense('unclear-refund', { ...lateOctober, type: 'in', category: 'insurance_support', amount: 1_763_000 }),
+    expense('another-recipient', { ...stroke, type: 'in', category: 'insurance_support', amount: 100_000, personName: 'Thanh Hằng' }),
+  ];
+  const rows = reconcileTreatmentPerson(groupTreatmentExpenses(entries), personName);
+  assert.equal(rows.reduce((sum, row) => sum + row.remaining, 0), 53_500_000);
+  assert.equal(rows.find(({ id }) => id === lateOctober.stage)?.pending, true);
+  assert.equal(treatmentExpensePerson(entries[2]), 'Thanh Hằng gửi Thành Long');
+  const familyReturned = expense('returned', { ...stroke, type: 'in', category: 'family_reimbursement', amount: 1_000_000 });
+  const updated = [...entries, familyReturned];
+  assert.equal(computeTreatmentExpenseTotals(updated).familySent, 50_000_000);
+  assert.equal(computeTreatmentExpenseTotals(updated).spent, computeTreatmentExpenseTotals(entries).spent);
+  const updatedRows = reconcileTreatmentPerson(groupTreatmentExpenses(updated), personName);
+  assert.equal(updatedRows.reduce((sum, row) => sum + row.remaining, 0), 52_500_000);
 });
 
 test('an explicit episode overrides legacy inference on a shared date', () => {
