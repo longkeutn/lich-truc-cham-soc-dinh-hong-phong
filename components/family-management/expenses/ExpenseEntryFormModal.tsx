@@ -278,7 +278,9 @@ export default function ExpenseEntryFormModal({
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {(Object.keys(PAYMENT_SOURCE_CONFIG) as PaymentSource[]).filter(
-                  (src) => usesTreatmentEpisodes || src !== 'family_sent',
+                  (src) => usesTreatmentEpisodes
+                    ? src !== 'direct_member' || formPaymentSource === 'direct_member'
+                    : src !== 'family_sent' && src !== 'personal_confirmed',
                 ).map((src) => {
                   const cfg = PAYMENT_SOURCE_CONFIG[src];
                   const active = formPaymentSource === src;
@@ -401,7 +403,7 @@ export default function ExpenseEntryFormModal({
               >
                 <option value="fund_or_advance">Chưa xác định</option>
                 <option value="direct_member">Tiền cá nhân của người nhận đã chi trong đợt này</option>
-                <option value="family_sent">Tiền người nhà gửi để chi</option>
+                <option value="family_sent">Tiền gia đình gửi để chi</option>
               </select>
             </label>
           )}
@@ -464,7 +466,8 @@ export default function ExpenseEntryFormModal({
               type="text"
               required={usesTreatmentEpisodes && (
                 formCategory === 'family_reimbursement' ||
-                (formPaymentSource === 'direct_member' && formCategory !== 'internal_transfer')
+                ((formPaymentSource === 'direct_member' || formPaymentSource === 'personal_confirmed') &&
+                  formCategory !== 'internal_transfer')
               )}
               value={formPersonName}
               onChange={(e) => setFormPersonName(e.target.value)}

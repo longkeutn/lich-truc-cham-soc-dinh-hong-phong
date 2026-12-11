@@ -33,11 +33,18 @@ export const PAYMENT_SOURCE_CONFIG: Record<
     description: 'Thành viên tự bỏ tiền túi trả trước; Quỹ chung chưa hoàn lại khoản này',
   },
   family_sent: {
-    label: 'Tiền người nhà gửi',
-    shortLabel: 'Tiền người nhà gửi',
+    label: 'Tiền gia đình gửi',
+    shortLabel: 'Tiền gia đình gửi',
     icon: '👪',
     badgeClass: 'bg-sky-50 text-sky-800 border-sky-200',
-    description: 'Dùng tiền người nhà gửi để thanh toán',
+    description: 'Dùng tiền gia đình gửi để thanh toán',
+  },
+  personal_confirmed: {
+    label: 'Tiền cá nhân đã xác nhận',
+    shortLabel: 'Tiền cá nhân',
+    icon: '🙋',
+    badgeClass: 'bg-amber-50 text-amber-900 border-amber-300',
+    description: 'Người thanh toán xác nhận đã dùng tiền cá nhân',
   },
   advance_reimbursed: {
     label: 'Đã đối trừ từ Quỹ',
@@ -58,6 +65,7 @@ export const PAYMENT_SOURCE_CONFIG: Record<
 export function normalizePaymentSource(src?: PaymentSource | string): PaymentSource {
   if (
     src === 'direct_member' ||
+    src === 'personal_confirmed' ||
     src === 'family_sent' ||
     src === 'advance_reimbursed' ||
     src === 'advance_settled' ||
@@ -415,7 +423,7 @@ function aggregateExpenseLedger(expenses: ExpenseEntry[]) {
     byStage[stg] = (byStage[stg] || 0) + amt;
     byCategory[cat] = (byCategory[cat] || 0) + amt;
 
-    if (paySrc === 'direct_member') {
+    if (paySrc === 'direct_member' || paySrc === 'personal_confirmed') {
       pendingReimbursementTotal += amt;
       const memberName = (item.personName || 'Thành viên ứng trước').trim();
       if (!byPendingReimburse[memberName]) byPendingReimburse[memberName] = { amount: 0, count: 0 };

@@ -9,6 +9,7 @@ import {
   FAMILY_MONEY_RECIPIENT,
   getTreatmentExpenseParts,
   reconcileTreatmentPerson,
+  summarizeTreatmentFamilyMoney,
   TREATMENT_EXPENSE_LABELS,
   treatmentExpensePerson,
   treatmentExpenseTitle,
@@ -32,9 +33,7 @@ export function TreatmentExpenseReconciliation({
   const selected = selection ?? (names.includes(FAMILY_MONEY_RECIPIENT) ? FAMILY_MONEY_RECIPIENT : '');
   const rows = selected ? reconcileTreatmentPerson(groups, selected) : [];
   const provisional = rows.some((row) => row.pending);
-  const receivedToSpend = rows.reduce((sum, row) => sum + row.receivedToSpend, 0);
-  const paidFromFamily = rows.reduce((sum, row) => sum + row.paidFromFamily, 0);
-  const refundToFamilyMoney = rows.reduce((sum, row) => sum + row.refundToFamilyMoney, 0);
+  const familyMoney = summarizeTreatmentFamilyMoney(rows);
   const unclearPayments = rows.reduce((sum, row) => sum + row.unclearPayments, 0);
   const unclearRefunds = rows.reduce((sum, row) => sum + row.unclearRefunds, 0);
   const remaining = rows.reduce((sum, row) => sum + row.remaining, 0);
@@ -54,17 +53,19 @@ export function TreatmentExpenseReconciliation({
         </label>
         {rows.length > 0 && (
           <div className="grid gap-2 text-sm sm:grid-cols-2">
-            {(selected === FAMILY_MONEY_RECIPIENT || paidFromFamily > 0 || refundToFamilyMoney > 0) && (
+            {selected === FAMILY_MONEY_RECIPIENT && (
               <div className="rounded-xl bg-slate-50 p-3">
-                <h3 className="font-bold text-slate-900">Tiền người nhà gửi để chi</h3>
+                <h3 className="font-bold text-slate-900">Gia đình gửi Thành Long</h3>
                 <dl className="mt-2 grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 tabular-nums">
-                  <dt>Đã nhận để thanh toán</dt><dd>{formatVND(receivedToSpend)}</dd>
-                  <dt>Đã xác nhận chi từ tiền này</dt><dd>{paidFromFamily > 0 ? formatVND(paidFromFamily) : 'Chưa ghi nhận'}</dd>
-                  {refundToFamilyMoney > 0 && <><dt>Viện hoàn từ nguồn này</dt><dd>{formatVND(refundToFamilyMoney)}</dd></>}
-                  {!provisional && receivedToSpend > 0 && (
-                    <><dt>Chênh lệch theo sổ</dt><dd>{formatVND(receivedToSpend - paidFromFamily + refundToFamilyMoney)}</dd></>
-                  )}
+                  <dt>Đã nhận</dt><dd>{formatVND(familyMoney.received)}</dd>
+                  <dt>Đã chi qua các đợt</dt><dd>{formatVND(familyMoney.paid)}</dd>
+                  {familyMoney.refunded > 0 && <><dt>Viện hoàn từ nguồn này</dt><dd>{formatVND(familyMoney.refunded)}</dd></>}
+                  <dt className="font-bold">{provisional ? 'Tạm còn theo sổ' : 'Còn lại theo sổ'}</dt>
+                  <dd className="font-bold">{formatVND(familyMoney.remaining)}</dd>
                 </dl>
+                {familyMoney.inferred > 0 && (
+                  <p className="mt-2 text-xs text-slate-700">Đã tạm ghép {formatVND(familyMoney.inferred)} theo ngày, số tiền và đợt điều trị.</p>
+                )}
               </div>
             )}
             <div className="rounded-xl bg-teal-50 p-3 text-teal-950">
@@ -81,8 +82,7 @@ export function TreatmentExpenseReconciliation({
             Cần xác nhận nguồn tiền
             {unclearPayments > 0 && ` · Đã thanh toán ${formatVND(unclearPayments)}`}
             {unclearRefunds > 0 && ` · Đã nhận viện hoàn ${formatVND(unclearRefunds)}`}
-            {rows.some((row) => row.possibleFamilyPayments.size > 0) &&
-              ' · Có khoản ghi là tiền cá nhân trùng ngày và số tiền với khoản người nhà gửi.'}
+            {familyMoney.inferred > 0 && ' · Có khoản sổ đã tạm ghép với tiền gia đình gửi.'}
           </p>
         )}
         {selected && rows.length === 0 && <p className="text-sm text-slate-600">Chưa có khoản để đối chiếu.</p>}
@@ -90,9 +90,11 @@ export function TreatmentExpenseReconciliation({
           <details key={row.id} className="rounded-xl border border-slate-200 p-3 text-sm">
             <summary className="cursor-pointer font-semibold text-slate-900">{row.label}</summary>
             <dl className="mt-2 grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 tabular-nums">
-              {row.receivedToSpend > 0 && <><dt>Người nhà gửi để thanh toán</dt><dd>{formatVND(row.receivedToSpend)}</dd></>}
-              {row.paidFromFamily > 0 && <><dt>Đã chi từ tiền người nhà gửi</dt><dd>{formatVND(row.paidFromFamily)}</dd></>}
-              {row.refundToFamilyMoney > 0 && <><dt>Viện hoàn từ tiền người nhà gửi</dt><dd>{formatVND(row.refundToFamilyMoney)}</dd></>}
+              {row.receivedToSpend > 0 && <><dt>Gia đình gửi để thanh toán</dt><dd>{formatVND(row.receivedToSpend)}</dd></>}
+              {row.paidFromFamily + row.matchedFamilyAmount > 0 && (
+                <><dt>Đã chi từ tiền gia đình gửi</dt><dd>{formatVND(row.paidFromFamily + row.matchedFamilyAmount)}</dd></>
+              )}
+              {row.refundToFamilyMoney > 0 && <><dt>Viện hoàn từ tiền gia đình gửi</dt><dd>{formatVND(row.refundToFamilyMoney)}</dd></>}
               {row.paidPersonally > 0 && <><dt>Đã chi bằng tiền cá nhân</dt><dd>{formatVND(row.paidPersonally)}</dd></>}
               {row.hospitalRefund > 0 && <><dt>Viện hoàn vào phần tiền cá nhân</dt><dd>{formatVND(row.hospitalRefund)}</dd></>}
               {row.familyReturned > 0 && <><dt>Gia đình đã gửi lại</dt><dd>{formatVND(row.familyReturned)}</dd></>}
@@ -103,15 +105,16 @@ export function TreatmentExpenseReconciliation({
             <ul className="mt-2 divide-y divide-slate-100">
               {row.entries.map((entry) => {
                 const { label, sign } = describeTreatmentExpense(entry);
+                const matchedDeposit = row.matchedFamilyPayments.get(entry.id);
                 return (
                   <li key={entry.id} className="flex justify-between gap-3 py-2">
                     <div>
                       <p>{treatmentExpenseTitle(entry)}</p>
                       <p className="text-xs text-slate-600">
-                        {[formatDateVN(entry.date), treatmentExpensePerson(entry), label, entry.note].filter(Boolean).join(' · ')}
+                        {[formatDateVN(entry.date), treatmentExpensePerson(entry), matchedDeposit ? '' : label, entry.note].filter(Boolean).join(' · ')}
                       </p>
-                      {row.possibleFamilyPayments.has(entry.id) && (
-                        <p className="text-xs text-amber-900">Trùng ngày và số tiền với khoản người nhà gửi.</p>
+                      {matchedDeposit && (
+                        <p className="text-xs text-amber-900">Tạm ghép với khoản {matchedDeposit.personName || 'gia đình'} gửi cùng ngày.</p>
                       )}
                     </div>
                     <div className="shrink-0 text-right">

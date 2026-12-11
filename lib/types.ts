@@ -274,6 +274,7 @@ export type PaymentSource =
   | 'fund_or_advance'
   | 'family_sent'
   | 'direct_member'
+  | 'personal_confirmed'
   | 'advance_reimbursed'
   | 'advance_settled';
 
