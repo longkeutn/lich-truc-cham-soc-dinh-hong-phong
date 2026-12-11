@@ -8,7 +8,7 @@ import {
   groupTreatmentExpenses,
   makeTreatmentExpenseStage,
   reconcileTreatmentPerson,
-  summarizeTreatmentFamilyMoney,
+  summarizeTreatmentCash,
   treatmentExpensePerson,
 } from '../components/family-management/expenses/treatmentExpenseJournal';
 
@@ -52,12 +52,12 @@ test('grouped hospital costs keep deposits and refunds and count the bill once',
     includeGroups: true, includeDonors: false, includeDetails: true,
   });
   assert.match(report, /Viện phí sau khi nhận lại tạm ứng 2\.800\.000 đ/);
-  assert.match(report, /Phí bảo quản sọ · -300\.000 đ \(Chi bằng tiền cá nhân\)/);
+  assert.match(report, /Phí bảo quản sọ · -300\.000 đ/);
   assert.match(report, /Bảng kê ghép sọ · 2\.800\.000 đ/);
   assert.doesNotMatch(report, /quỹ chung|cần hoàn/i);
 });
 
-test('personal payments and their refunds are reconciled by person and episode', () => {
+test('reconciles all payments and receipts by person regardless of date or payment source', () => {
   const personName = 'Thành Long';
   const stroke = { date: '2026-09-17', stage: 'episode:stroke-admission', personName } as const;
   const rehab = { date: '2026-09-28', stage: 'episode:rehab-108', personName } as const;
@@ -78,43 +78,25 @@ test('personal payments and their refunds are reconciled by person and episode',
       category: 'family_contrib', amount: 4_000_000, personName: 'Mẹ Phương',
     }),
   ];
-  const rows = reconcileTreatmentPerson(groupTreatmentExpenses(entries), personName);
-  assert.equal(rows.reduce((sum, row) => sum + row.remaining, 0), 53_500_000);
-  assert.equal(rows.find(({ id }) => id === lateOctober.stage)?.pending, true);
-  assert.equal(rows.find(({ id }) => id === lateOctober.stage)?.unclearPayments, 3_000_000);
-  assert.equal(rows.find(({ id }) => id === lateOctober.stage)?.unclearRefunds, 1_763_000);
-  const strokeRow = rows.find(({ id }) => id === stroke.stage);
-  assert.equal(strokeRow?.receivedToSpend, 50_000_000);
-  assert.equal(strokeRow?.paidFromFamily, 50_000_000);
-  assert.equal(strokeRow?.refundToFamilyMoney, 500_000);
-  const misclassified = entries.map((entry) => entry.id === 'family-payment'
-    ? { ...entry, paymentSource: 'direct_member' as const } : entry);
-  const flagged = reconcileTreatmentPerson(groupTreatmentExpenses(misclassified), personName)
-    .find(({ id }) => id === stroke.stage);
-  assert.equal(flagged?.matchedFamilyPayments.get('family-payment')?.id, 'sent');
-  assert.equal(flagged?.paidFromFamily, 0);
-  assert.equal(flagged?.matchedFamilyAmount, 50_000_000);
-  const crossEpisode = expense('later-family-payment', { ...lateOctober, amount: 2_000_000, paymentSource: 'family_sent' });
-  assert.deepEqual(summarizeTreatmentFamilyMoney(reconcileTreatmentPerson(
-    groupTreatmentExpenses([...misclassified, crossEpisode]), personName,
-  )), { received: 54_000_000, paid: 52_000_000, refunded: 500_000, inferred: 50_000_000, remaining: 2_500_000 });
-  const explicitlyPersonal = entries.map((entry) => entry.id === 'family-payment'
-    ? { ...entry, paymentSource: 'personal_confirmed' as const } : entry);
-  assert.equal(reconcileTreatmentPerson(groupTreatmentExpenses(explicitlyPersonal), personName)
-    .find(({ id }) => id === stroke.stage)?.matchedFamilyAmount, 0);
-  const ambiguous = [...misclassified, { ...entries[2], id: 'second-equal-transfer' }];
-  assert.equal(reconcileTreatmentPerson(groupTreatmentExpenses(ambiguous), personName)
-    .find(({ id }) => id === stroke.stage)?.matchedFamilyAmount, 0);
-  assert.equal(rows.find(({ id }) => id === 'episode:custom:Khoản gửi riêng')?.receivedToSpend, 4_000_000);
-  assert.equal(reconcileTreatmentPerson(groupTreatmentExpenses(entries), 'Thanh Hằng')
-    .some((row) => row.receivedToSpend > 0), false);
+  const totals = summarizeTreatmentCash(reconcileTreatmentPerson(groupTreatmentExpenses(entries), personName));
+  assert.deepEqual(totals, {
+    familySent: 54_000_000, hospitalRefund: 15_263_000, familyReturned: 0,
+    paid: 119_500_000, balance: -50_237_000,
+  });
+  assert.equal(summarizeTreatmentCash(reconcileTreatmentPerson(
+    groupTreatmentExpenses(entries), 'Thanh Hằng',
+  )).balance, 100_000);
   assert.equal(treatmentExpensePerson(entries[2]), 'Thanh Hằng gửi Thành Long');
-  const familyReturned = expense('returned', { ...stroke, type: 'in', category: 'family_reimbursement', amount: 1_000_000 });
-  const updated = [...entries, familyReturned];
-  assert.equal(computeTreatmentExpenseTotals(updated).familySent, 54_000_000);
-  assert.equal(computeTreatmentExpenseTotals(updated).spent, computeTreatmentExpenseTotals(entries).spent);
+  const updated = [
+    ...entries.map((entry) => entry.id === 'sent' ? { ...entry, date: '2026-09-20' } : entry),
+    expense('returned', { ...stroke, type: 'in', category: 'family_reimbursement', amount: 1_000_000 }),
+    expense('statement', { ...rehab, paymentSource: 'advance_settled', amount: 20_000_000 }),
+    expense('internal', { ...stroke, category: 'internal_transfer', amount: 2_000_000 }),
+    expense('unassigned', { ...stroke, amount: 3_000_000, personName: '' }),
+  ];
   const updatedRows = reconcileTreatmentPerson(groupTreatmentExpenses(updated), personName);
-  assert.equal(updatedRows.reduce((sum, row) => sum + row.remaining, 0), 52_500_000);
+  assert.equal(updatedRows.find(({ id }) => id === lateOctober.stage)?.paid, 3_000_000);
+  assert.deepEqual(summarizeTreatmentCash(updatedRows), { ...totals, familyReturned: 1_000_000, balance: -49_237_000 });
 });
 
 test('an explicit episode overrides legacy inference on a shared date', () => {

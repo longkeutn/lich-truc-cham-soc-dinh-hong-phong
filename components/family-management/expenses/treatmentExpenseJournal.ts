@@ -1,5 +1,5 @@
-import type { ExpenseEntry, PaymentSource, TreatmentExpenseStage } from '@/lib/types';
-import { computeExpenseStats, formatDateVN, formatVND, normalizePaymentSource } from './expenseTrackerUtils';
+import type { ExpenseEntry, TreatmentExpenseStage } from '@/lib/types';
+import { computeExpenseStats, formatDateVN, formatVND } from './expenseTrackerUtils';
 
 const STROKE_ADMISSION = 'episode:stroke-admission';
 const REHAB_108 = 'episode:rehab-108';
@@ -26,15 +26,6 @@ export const TREATMENT_EXPENSE_LABELS = {
   spent: 'Đã chi cho điều trị và chăm sóc Bố',
   family: 'Gia đình đã gửi Thành Long để chi cho Bố',
   refund: 'Tiền nhận lại từ bệnh viện',
-};
-
-export const TREATMENT_PAYMENT_LABELS: Record<PaymentSource, string> = {
-  fund_or_advance: 'Chưa xác định nguồn tiền',
-  family_sent: 'Dùng tiền gia đình gửi',
-  direct_member: 'Chi bằng tiền cá nhân',
-  personal_confirmed: 'Đã xác nhận chi bằng tiền cá nhân',
-  advance_reimbursed: 'Khoản cá nhân đã được gửi lại đủ',
-  advance_settled: 'Bảng kê đã tính vào tạm ứng',
 };
 
 export function getTreatmentCategoryLabel(category: ExpenseEntry['category'], fallback: string) {
@@ -133,19 +124,14 @@ export function getTreatmentExpenseParts(totals: TreatmentExpenseGroup['totals']
 
 export function describeTreatmentExpense(entry: ExpenseEntry) {
   if (entry.type === 'in') {
-    const label = entry.category !== 'insurance_support' ? ''
-      : isPersonalHospitalRefund(entry) ? 'Hoàn vào phần tiền cá nhân'
-        : entry.paymentSource === 'family_sent' ? 'Viện hoàn từ tiền gia đình gửi' : 'Chưa xác định nguồn tiền';
-    return { sign: '+', label };
+    return { sign: '+', label: '' };
   }
   if (entry.category === 'internal_transfer') {
     return { sign: '', label: 'Tiền chuyển giữa các thành viên gia đình' };
   }
-  const source = normalizePaymentSource(entry.paymentSource);
-  return {
-    sign: source === 'advance_settled' ? '' : '-',
-    label: TREATMENT_PAYMENT_LABELS[source],
-  };
+  return entry.paymentSource === 'advance_settled'
+    ? { sign: '', label: 'Bảng kê đã tính vào tạm ứng' }
+    : { sign: '-', label: '' };
 }
 
 export function treatmentExpenseTitle(entry: ExpenseEntry) {
@@ -165,19 +151,12 @@ export function treatmentExpensePerson(entry: ExpenseEntry) {
   return `Người gửi: ${person}`;
 }
 
-// The family confirmed these two historical refunds were received against personal payments.
-const confirmedLegacyRefunds = new Map<string, TreatmentExpenseStage>([
-  ['exp-1792727101971', STROKE_ADMISSION],
-  ['exp-1792727302779', REHAB_108],
-]);
-
-export function isPersonalHospitalRefund(entry: ExpenseEntry) {
-  return entry.type === 'in' && entry.category === 'insurance_support' &&
-    (entry.paymentSource === 'direct_member' ||
-      (normalizePaymentSource(entry.paymentSource) === 'fund_or_advance' &&
-        entry.personName?.trim() === 'Thành Long' &&
-        confirmedLegacyRefunds.get(entry.id) === getTreatmentEpisode(entry)));
-}
+type TreatmentCashTotals = {
+  familySent: number;
+  hospitalRefund: number;
+  familyReturned: number;
+  paid: number;
+};
 
 export function reconcileTreatmentPerson(groups: TreatmentExpenseGroup[], person: string) {
   return groups.flatMap((group) => {
@@ -193,78 +172,26 @@ export function reconcileTreatmentPerson(groups: TreatmentExpenseGroup[], person
     });
     if (!entries.length) return [];
 
-    const depositsByDayAndAmount = new Map<string, ExpenseEntry[]>();
-    const paymentsByDayAndAmount = new Map<string, ExpenseEntry[]>();
+    const totals: TreatmentCashTotals = { familySent: 0, hospitalRefund: 0, familyReturned: 0, paid: 0 };
     for (const entry of entries) {
-      const index = entry.category === 'family_contrib' ? depositsByDayAndAmount
-        : entry.type === 'out' && entry.category === 'hospital_fee' ? paymentsByDayAndAmount : undefined;
-      if (!index) continue;
-      const key = `${entry.date}:${entry.amount}`;
-      const matches = index.get(key) ?? [];
-      matches.push(entry);
-      index.set(key, matches);
+      if (entry.type === 'out') totals.paid += entry.amount;
+      else if (entry.category === 'family_contrib') totals.familySent += entry.amount;
+      else if (entry.category === 'insurance_support') totals.hospitalRefund += entry.amount;
+      else totals.familyReturned += entry.amount;
     }
-    const matchedFamilyPayments = new Map<string, ExpenseEntry>();
-    for (const [key, deposits] of depositsByDayAndAmount) {
-      const payments = paymentsByDayAndAmount.get(key);
-      if (deposits.length !== 1 || payments?.length !== 1) continue;
-      const [payment] = payments;
-      if (!['direct_member', 'fund_or_advance'].includes(normalizePaymentSource(payment.paymentSource))) continue;
-      matchedFamilyPayments.set(payment.id, deposits[0]);
-    }
-
-    let paidPersonally = 0;
-    let hospitalRefund = 0;
-    let familyReturned = 0;
-    let receivedToSpend = 0;
-    let paidFromFamily = 0;
-    let refundToFamilyMoney = 0;
-    let unclearPayments = 0;
-    let unclearRefunds = 0;
-    let matchedFamilyAmount = 0;
-    for (const entry of entries) {
-      if (entry.type === 'out') {
-        if (matchedFamilyPayments.has(entry.id)) {
-          matchedFamilyAmount += entry.amount;
-        } else {
-          if (entry.paymentSource === 'direct_member' || entry.paymentSource === 'personal_confirmed') {
-            paidPersonally += entry.amount;
-          }
-          if (entry.paymentSource === 'family_sent') paidFromFamily += entry.amount;
-          if (normalizePaymentSource(entry.paymentSource) === 'fund_or_advance') unclearPayments += entry.amount;
-        }
-      } else if (entry.category === 'family_contrib') {
-        receivedToSpend += entry.amount;
-      } else if (entry.category === 'family_reimbursement') {
-        familyReturned += entry.amount;
-      } else if (isPersonalHospitalRefund(entry)) {
-        hospitalRefund += entry.amount;
-      } else if (entry.paymentSource === 'family_sent') {
-        refundToFamilyMoney += entry.amount;
-      } else {
-        unclearRefunds += entry.amount;
-      }
-    }
-
-    return [{
-      ...group, entries, paidPersonally, hospitalRefund, familyReturned,
-      receivedToSpend, paidFromFamily, refundToFamilyMoney, unclearPayments, unclearRefunds,
-      matchedFamilyPayments, matchedFamilyAmount,
-      remaining: paidPersonally - hospitalRefund - familyReturned,
-      pending: unclearPayments > 0 || unclearRefunds > 0 || matchedFamilyPayments.size > 0,
-    }];
+    return [{ id: group.id, label: group.label, entries, ...totals }];
   });
 }
 
-export function summarizeTreatmentFamilyMoney(rows: ReturnType<typeof reconcileTreatmentPerson>) {
-  const totals = { received: 0, paid: 0, refunded: 0, inferred: 0 };
+export function summarizeTreatmentCash(rows: ReturnType<typeof reconcileTreatmentPerson>) {
+  const totals: TreatmentCashTotals = { familySent: 0, hospitalRefund: 0, familyReturned: 0, paid: 0 };
   for (const row of rows) {
-    totals.received += row.receivedToSpend;
-    totals.paid += row.paidFromFamily + row.matchedFamilyAmount;
-    totals.refunded += row.refundToFamilyMoney;
-    totals.inferred += row.matchedFamilyAmount;
+    totals.familySent += row.familySent;
+    totals.hospitalRefund += row.hospitalRefund;
+    totals.familyReturned += row.familyReturned;
+    totals.paid += row.paid;
   }
-  return { ...totals, remaining: totals.received - totals.paid + totals.refunded };
+  return { ...totals, balance: totals.familySent + totals.hospitalRefund + totals.familyReturned - totals.paid };
 }
 
 export function buildTreatmentExpenseReportText({

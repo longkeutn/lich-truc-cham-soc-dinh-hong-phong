@@ -34,7 +34,6 @@ import {
   getTreatmentEpisode,
   getTreatmentEpisodeLabel,
   sortExpenseJournal,
-  TREATMENT_PAYMENT_LABELS,
   treatmentExpensePerson,
   treatmentExpenseTitle,
   type TreatmentExpenseGroup,
@@ -275,18 +274,18 @@ export default function ExpenseTransactionList({
             onChange={(e) => setDateTo(e.target.value)}
             className="min-h-[48px] min-w-[48px] px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700"
           />
-          <select
+          {!usesTreatmentEpisodes && <select
             value={filterPaymentSource}
             onChange={(e) => setFilterPaymentSource(e.target.value as 'all' | PaymentSource)}
             className="min-h-[48px] min-w-[48px] px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs font-bold text-slate-700"
           >
-            <option value="all">{usesTreatmentEpisodes ? 'Mọi cách ghi khoản chi' : 'Mọi nguồn tiền'}</option>
+            <option value="all">Mọi nguồn tiền</option>
             {(Object.keys(PAYMENT_SOURCE_CONFIG) as PaymentSource[]).map((src) => (
               <option key={src} value={src}>
-                {usesTreatmentEpisodes ? TREATMENT_PAYMENT_LABELS[src] : `${PAYMENT_SOURCE_CONFIG[src].icon} ${PAYMENT_SOURCE_CONFIG[src].shortLabel}`}
+                {PAYMENT_SOURCE_CONFIG[src].icon} {PAYMENT_SOURCE_CONFIG[src].shortLabel}
               </option>
             ))}
-          </select>
+          </select>}
           {hasActiveFilters && (
             <button
               type="button"
@@ -384,11 +383,12 @@ export default function ExpenseTransactionList({
                             {stgInfo.icon} {stgInfo.shortLabel}
                           </span>
                         )}
-                        {isOut && item.category !== 'internal_transfer' && (
+                        {isOut && item.category !== 'internal_transfer' &&
+                          (!usesTreatmentEpisodes || paySrc === 'advance_settled') && (
                           <span
                             className={`text-xs font-bold px-2 py-0.5 rounded-md border ${paySrcInfo.badgeClass}`}
                           >
-                            {usesTreatmentEpisodes ? TREATMENT_PAYMENT_LABELS[paySrc] : `${paySrcInfo.icon} ${paySrcInfo.shortLabel}`}
+                            {usesTreatmentEpisodes ? 'Bảng kê đã tính vào tạm ứng' : `${paySrcInfo.icon} ${paySrcInfo.shortLabel}`}
                           </span>
                         )}
                       </div>
