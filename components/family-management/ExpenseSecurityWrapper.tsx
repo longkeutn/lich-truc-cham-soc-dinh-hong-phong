@@ -176,7 +176,7 @@ export default function ExpenseSecurityWrapper({
       {treatmentGroups ? (
         <>
           <TreatmentExpenseTotals totals={computeTreatmentExpenseTotals(expenses)} />
-          <TreatmentExpenseReconciliation groups={treatmentGroups} />
+          <TreatmentExpenseReconciliation groups={treatmentGroups} onEdit={openEditForm} />
           <div role="group" aria-label="Cách xem sổ thu chi" className="flex flex-wrap gap-2">
             {[
               { label: 'Theo đợt điều trị', journal: false },

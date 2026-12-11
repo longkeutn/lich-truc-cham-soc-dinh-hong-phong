@@ -10,6 +10,7 @@ const HOME_CARE = 'episode:home-care';
 const OTHER = 'episode:other';
 const CUSTOM_PREFIX = 'episode:custom:';
 const OTHER_LABEL = 'Các khoản chưa gắn với đợt điều trị';
+export const FAMILY_MONEY_RECIPIENT = 'Thành Long';
 
 export const TREATMENT_EXPENSE_OPTIONS = [
   { id: STROKE_ADMISSION, label: 'Cấp cứu và điều trị đột quỵ' },
@@ -179,31 +180,58 @@ export function isPersonalHospitalRefund(entry: ExpenseEntry) {
 
 export function reconcileTreatmentPerson(groups: TreatmentExpenseGroup[], person: string) {
   return groups.flatMap((group) => {
-    const entries = group.entries.filter((entry) => entry.personName?.trim() === person && (
-      (entry.type === 'out' && entry.category !== 'internal_transfer' && entry.paymentSource !== 'advance_settled') ||
-      (entry.type === 'in' && ['insurance_support', 'family_reimbursement'].includes(entry.category))
-    ));
+    const entries = group.entries.filter((entry) => {
+      if (entry.type === 'in' && entry.category === 'family_contrib') {
+        return person === FAMILY_MONEY_RECIPIENT;
+      }
+      if (entry.personName?.trim() !== person) return false;
+      if (entry.type === 'out') {
+        return entry.category !== 'internal_transfer' && entry.paymentSource !== 'advance_settled';
+      }
+      return entry.category === 'insurance_support' || entry.category === 'family_reimbursement';
+    });
     if (!entries.length) return [];
+
+    const familyDeposits = new Set(entries
+      .filter((entry) => entry.category === 'family_contrib')
+      .map((entry) => `${entry.date}:${entry.amount}`));
+    const possibleFamilyPayments = new Set(entries
+      .filter((entry) => entry.type === 'out' && entry.paymentSource === 'direct_member' &&
+        familyDeposits.has(`${entry.date}:${entry.amount}`))
+      .map((entry) => entry.id));
 
     let paidPersonally = 0;
     let hospitalRefund = 0;
     let familyReturned = 0;
-    let pending = false;
+    let receivedToSpend = 0;
+    let paidFromFamily = 0;
+    let refundToFamilyMoney = 0;
+    let unclearPayments = 0;
+    let unclearRefunds = 0;
     for (const entry of entries) {
       if (entry.type === 'out') {
         if (entry.paymentSource === 'direct_member') paidPersonally += entry.amount;
-        if (normalizePaymentSource(entry.paymentSource) === 'fund_or_advance') pending = true;
+        if (entry.paymentSource === 'family_sent') paidFromFamily += entry.amount;
+        if (normalizePaymentSource(entry.paymentSource) === 'fund_or_advance') unclearPayments += entry.amount;
+      } else if (entry.category === 'family_contrib') {
+        receivedToSpend += entry.amount;
       } else if (entry.category === 'family_reimbursement') {
         familyReturned += entry.amount;
       } else if (isPersonalHospitalRefund(entry)) {
         hospitalRefund += entry.amount;
-      } else if (entry.paymentSource !== 'family_sent') {
-        pending = true;
+      } else if (entry.paymentSource === 'family_sent') {
+        refundToFamilyMoney += entry.amount;
+      } else {
+        unclearRefunds += entry.amount;
       }
     }
 
-    return [{ ...group, entries, paidPersonally, hospitalRefund, familyReturned,
-      remaining: paidPersonally - hospitalRefund - familyReturned, pending }];
+    return [{
+      ...group, entries, paidPersonally, hospitalRefund, familyReturned,
+      receivedToSpend, paidFromFamily, refundToFamilyMoney, unclearPayments, unclearRefunds, possibleFamilyPayments,
+      remaining: paidPersonally - hospitalRefund - familyReturned,
+      pending: unclearPayments > 0 || unclearRefunds > 0 || possibleFamilyPayments.size > 0,
+    }];
   });
 }
 

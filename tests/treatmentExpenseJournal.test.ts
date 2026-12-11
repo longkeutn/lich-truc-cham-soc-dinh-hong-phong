@@ -71,14 +71,34 @@ test('personal payments and their refunds are reconciled by person and episode',
     expense('unclear-payment', { ...lateOctober, amount: 3_000_000 }),
     expense('unclear-refund', { ...lateOctober, type: 'in', category: 'insurance_support', amount: 1_763_000 }),
     expense('another-recipient', { ...stroke, type: 'in', category: 'insurance_support', amount: 100_000, personName: 'Thanh Hằng' }),
+    expense('funded-refund', { ...stroke, type: 'in', category: 'insurance_support', amount: 500_000, paymentSource: 'family_sent' }),
+    expense('sent-later', {
+      ...lateOctober, stage: 'episode:custom:Khoản gửi riêng', type: 'in',
+      category: 'family_contrib', amount: 4_000_000, personName: 'Mẹ Phương',
+    }),
   ];
   const rows = reconcileTreatmentPerson(groupTreatmentExpenses(entries), personName);
   assert.equal(rows.reduce((sum, row) => sum + row.remaining, 0), 53_500_000);
   assert.equal(rows.find(({ id }) => id === lateOctober.stage)?.pending, true);
+  assert.equal(rows.find(({ id }) => id === lateOctober.stage)?.unclearPayments, 3_000_000);
+  assert.equal(rows.find(({ id }) => id === lateOctober.stage)?.unclearRefunds, 1_763_000);
+  const strokeRow = rows.find(({ id }) => id === stroke.stage);
+  assert.equal(strokeRow?.receivedToSpend, 50_000_000);
+  assert.equal(strokeRow?.paidFromFamily, 50_000_000);
+  assert.equal(strokeRow?.refundToFamilyMoney, 500_000);
+  const misclassified = entries.map((entry) => entry.id === 'family-payment'
+    ? { ...entry, paymentSource: 'direct_member' as const } : entry);
+  const flagged = reconcileTreatmentPerson(groupTreatmentExpenses(misclassified), personName)
+    .find(({ id }) => id === stroke.stage);
+  assert.equal(flagged?.possibleFamilyPayments.has('family-payment'), true);
+  assert.equal(flagged?.paidFromFamily, 0);
+  assert.equal(rows.find(({ id }) => id === 'episode:custom:Khoản gửi riêng')?.receivedToSpend, 4_000_000);
+  assert.equal(reconcileTreatmentPerson(groupTreatmentExpenses(entries), 'Thanh Hằng')
+    .some((row) => row.receivedToSpend > 0), false);
   assert.equal(treatmentExpensePerson(entries[2]), 'Thanh Hằng gửi Thành Long');
   const familyReturned = expense('returned', { ...stroke, type: 'in', category: 'family_reimbursement', amount: 1_000_000 });
   const updated = [...entries, familyReturned];
-  assert.equal(computeTreatmentExpenseTotals(updated).familySent, 50_000_000);
+  assert.equal(computeTreatmentExpenseTotals(updated).familySent, 54_000_000);
   assert.equal(computeTreatmentExpenseTotals(updated).spent, computeTreatmentExpenseTotals(entries).spent);
   const updatedRows = reconcileTreatmentPerson(groupTreatmentExpenses(updated), personName);
   assert.equal(updatedRows.reduce((sum, row) => sum + row.remaining, 0), 52_500_000);
