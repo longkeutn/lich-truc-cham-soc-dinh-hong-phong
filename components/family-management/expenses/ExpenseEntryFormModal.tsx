@@ -8,6 +8,7 @@ import type {
   ExpenseType,
   FamilyMember,
   PaymentSource,
+  TreatmentExpenseStage,
 } from '@/lib/types';
 import { getVietnamDateStr } from '@/lib/config';
 import { Calendar, Camera, Minus, Plus, Tag, X } from 'lucide-react';
@@ -20,12 +21,22 @@ import {
   QUICK_AMOUNTS,
   STAGE_CONFIG,
 } from './expenseTrackerUtils';
+import {
+  getTreatmentCategoryLabel,
+  getTreatmentEpisode,
+  makeTreatmentExpenseStage,
+  TREATMENT_EXPENSE_OPTIONS,
+  TREATMENT_PAYMENT_LABELS,
+  type TreatmentExpenseGroup,
+} from './treatmentExpenseJournal';
 
 interface ExpenseEntryFormModalProps {
   isOpen: boolean;
   editingEntry: ExpenseEntry | null;
   initialType: ExpenseType;
   members: FamilyMember[];
+  treatmentGroups?: TreatmentExpenseGroup[];
+  preferredEpisode?: string;
   onClose: () => void;
   onSaveExpense: (entry: ExpenseEntry) => Promise<void>;
   showToast: (msg: string, type?: 'info' | 'success' | 'warn') => void;
@@ -36,6 +47,8 @@ export default function ExpenseEntryFormModal({
   editingEntry,
   initialType,
   members,
+  treatmentGroups,
+  preferredEpisode,
   onClose,
   onSaveExpense,
   showToast,
@@ -43,7 +56,9 @@ export default function ExpenseEntryFormModal({
   const [formType, setFormType] = useState<ExpenseType>('out');
   const [formDate, setFormDate] = useState<string>(() => getVietnamDateStr());
   const [formAmountStr, setFormAmountStr] = useState<string>('');
-  const [formStage, setFormStage] = useState<ExpenseStage>('home_care');
+  const usesTreatmentEpisodes = treatmentGroups !== undefined;
+  const [formStage, setFormStage] = useState<ExpenseEntry['stage'] | 'new-episode'>('home_care');
+  const [newEpisodeName, setNewEpisodeName] = useState('');
   const [formCategory, setFormCategory] = useState<ExpenseCategory>('medicine');
   const [formTitle, setFormTitle] = useState<string>('');
   const [formPersonName, setFormPersonName] = useState<string>('');
@@ -55,6 +70,7 @@ export default function ExpenseEntryFormModal({
 
   useEffect(() => {
     if (!isOpen) return;
+    setNewEpisodeName('');
     if (editingEntry) {
       setFormType(editingEntry.type);
       setFormDate(editingEntry.date);
@@ -65,7 +81,7 @@ export default function ExpenseEntryFormModal({
         editingEntry.stage === 'home_care'
           ? editingEntry.stage
           : 'emergency';
-      setFormStage(safeStage);
+      setFormStage(usesTreatmentEpisodes ? getTreatmentEpisode(editingEntry) : safeStage);
       setFormCategory(editingEntry.category);
       setFormTitle(editingEntry.title);
       setFormPersonName(editingEntry.personName || '');
@@ -76,7 +92,9 @@ export default function ExpenseEntryFormModal({
       setFormType(initialType);
       setFormDate(getVietnamDateStr());
       setFormAmountStr('');
-      setFormStage('home_care');
+      setFormStage(usesTreatmentEpisodes
+        ? (preferredEpisode?.startsWith('episode:') ? preferredEpisode as TreatmentExpenseStage : 'episode:other')
+        : 'home_care');
       setFormCategory(initialType === 'out' ? 'medicine' : 'family_contrib');
       setFormTitle('');
       setFormPersonName('');
@@ -84,13 +102,17 @@ export default function ExpenseEntryFormModal({
       setFormNote('');
       setFormReceiptImage('');
     }
-  }, [isOpen, editingEntry, initialType]);
+  }, [isOpen, editingEntry, initialType, usesTreatmentEpisodes, preferredEpisode]);
 
   if (!isOpen) return null;
 
   const availableCategories = (Object.keys(CATEGORY_CONFIG) as ExpenseCategory[]).filter(
     (k) => CATEGORY_CONFIG[k].type === formType
   );
+  const episodeOptions = new Map<TreatmentExpenseStage, string>(
+    TREATMENT_EXPENSE_OPTIONS.map(({ id, label }) => [id, label])
+  );
+  treatmentGroups?.forEach(({ id, label }) => episodeOptions.set(id, label));
 
   const handleSwitchFormType = (nextType: ExpenseType) => {
     setFormType(nextType);
@@ -126,6 +148,10 @@ export default function ExpenseEntryFormModal({
       showToast('Vui lòng nhập nội dung khoản thu/chi', 'warn');
       return;
     }
+    if (formStage === 'new-episode' && !newEpisodeName.trim()) {
+      showToast('Nhập tên đợt điều trị mới.', 'warn');
+      return;
+    }
 
     setIsSaving(true);
     try {
@@ -135,7 +161,7 @@ export default function ExpenseEntryFormModal({
         date: formDate || getVietnamDateStr(),
         type: formType,
         amount: rawAmount,
-        stage: formStage,
+        stage: formStage === 'new-episode' ? makeTreatmentExpenseStage(newEpisodeName) : formStage,
         category: formCategory,
         title: formTitle.trim(),
         personName: formPersonName.trim() || undefined,
@@ -198,7 +224,7 @@ export default function ExpenseEntryFormModal({
               }`}
             >
               <Plus className="w-4 h-4" />
-              <span>Khoản Thu Vào Quỹ</span>
+              <span>{usesTreatmentEpisodes ? 'Khoản nhận' : 'Khoản Thu Vào Quỹ'}</span>
             </button>
           </div>
 
@@ -236,7 +262,7 @@ export default function ExpenseEntryFormModal({
           {formType === 'out' && formCategory !== 'internal_transfer' && (
             <div className="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 space-y-2">
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-                Nguồn tiền chi trả *
+                {usesTreatmentEpisodes ? 'Cách ghi khoản chi' : 'Nguồn tiền chi trả *'}
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {(Object.keys(PAYMENT_SOURCE_CONFIG) as PaymentSource[]).map((src) => {
@@ -254,15 +280,15 @@ export default function ExpenseEntryFormModal({
                       }`}
                     >
                       <div className="text-xs font-extrabold">
-                        {cfg.icon} {cfg.shortLabel}
+                        {usesTreatmentEpisodes ? TREATMENT_PAYMENT_LABELS[src] : `${cfg.icon} ${cfg.shortLabel}`}
                       </div>
-                      <div
+                      {!usesTreatmentEpisodes && <div
                         className={`text-[11px] mt-0.5 leading-snug ${
                           active ? 'text-teal-50' : 'text-slate-600'
                         }`}
                       >
                         {cfg.description}
-                      </div>
+                      </div>}
                     </button>
                   );
                 })}
@@ -285,20 +311,43 @@ export default function ExpenseEntryFormModal({
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                Giai đoạn điều trị
+              <label htmlFor="expense-treatment-stage" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                {usesTreatmentEpisodes ? 'Đợt điều trị' : 'Giai đoạn điều trị'}
               </label>
               <select
+                id="expense-treatment-stage"
                 value={formStage}
-                onChange={(e) => setFormStage(e.target.value as ExpenseStage)}
+                onChange={(e) => setFormStage(e.target.value as typeof formStage)}
                 className="w-full min-h-[48px] px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold text-slate-800"
               >
-                {(Object.keys(STAGE_CONFIG) as ExpenseStage[]).map((stg) => (
+                {usesTreatmentEpisodes ? (
+                  <>
+                    {Array.from(episodeOptions, ([id, label]) => <option key={id} value={id}>{label}</option>)}
+                    <option value="new-episode">Thêm đợt điều trị mới</option>
+                  </>
+                ) : (Object.keys(STAGE_CONFIG) as ExpenseStage[]).map((stg) => (
                   <option key={stg} value={stg}>
                     {STAGE_CONFIG[stg].icon} {STAGE_CONFIG[stg].shortLabel}
                   </option>
                 ))}
               </select>
+              {usesTreatmentEpisodes && formCategory === 'insurance_support' && (
+                <p className="mt-1 text-xs text-slate-600">
+                  Chọn cùng đợt với khoản đã nộp để tiền nhận lại được tính vào đúng đợt.
+                </p>
+              )}
+              {formStage === 'new-episode' && (
+                <input
+                  type="text"
+                  aria-label="Tên đợt điều trị mới"
+                  required
+                  maxLength={100}
+                  value={newEpisodeName}
+                  onChange={(e) => setNewEpisodeName(e.target.value)}
+                  placeholder="Ví dụ: Phục hồi chức năng tháng 1"
+                  className="mt-2 w-full min-h-[48px] rounded-xl border border-slate-300 px-3.5 py-2 text-sm"
+                />
+              )}
             </div>
           </div>
 
@@ -314,7 +363,9 @@ export default function ExpenseEntryFormModal({
             >
               {availableCategories.map((cat) => (
                 <option key={cat} value={cat}>
-                  {CATEGORY_CONFIG[cat].icon} {CATEGORY_CONFIG[cat].label}
+                  {CATEGORY_CONFIG[cat].icon} {usesTreatmentEpisodes
+                    ? getTreatmentCategoryLabel(cat, CATEGORY_CONFIG[cat].label)
+                    : CATEGORY_CONFIG[cat].label}
                 </option>
               ))}
             </select>
@@ -331,13 +382,15 @@ export default function ExpenseEntryFormModal({
               placeholder={
                 formType === 'out'
                   ? 'VD: Đóng tạm ứng viện phí đợt cấp cứu / Mua thuốc huyết áp...'
-                  : 'VD: Anh Dũng chuyển vào quỹ chăm sóc bố...'
+                  : usesTreatmentEpisodes ? 'Ví dụ: Gia đình gửi để chăm sóc Bố' : 'VD: Anh Dũng chuyển vào quỹ chăm sóc bố...'
               }
               className="w-full min-h-[48px] px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white text-sm font-bold text-slate-900"
             />
             {CATEGORY_CONFIG[formCategory]?.suggestions?.length > 0 && (
               <div className="flex flex-wrap gap-1.5 mt-2">
-                {CATEGORY_CONFIG[formCategory].suggestions.map((sug) => (
+                {(usesTreatmentEpisodes && formCategory === 'family_contrib'
+                  ? ['Gia đình gửi để chăm sóc Bố']
+                  : CATEGORY_CONFIG[formCategory].suggestions).map((sug) => (
                   <button
                     key={sug}
                     type="button"
@@ -354,10 +407,10 @@ export default function ExpenseEntryFormModal({
           <div>
             <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
               {formType === 'in'
-                ? 'Người gửi vào quỹ / Nguồn đóng góp'
+                ? usesTreatmentEpisodes ? 'Người gửi hoặc người nhận tại viện' : 'Người gửi vào quỹ / Nguồn đóng góp'
                 : 'Người trực tiếp đi thanh toán (Tùy chọn)'}
             </label>
-            {formType === 'out' && (
+            {formType === 'out' && !usesTreatmentEpisodes && (
               <p className="text-xs text-slate-600 mb-1.5">
                 Ghi tên để tiện nhớ ai đã đi đóng/mua khoản này. Mọi khoản chi đều tính chung vào quỹ.
               </p>
@@ -366,11 +419,9 @@ export default function ExpenseEntryFormModal({
               type="text"
               value={formPersonName}
               onChange={(e) => setFormPersonName(e.target.value)}
-              placeholder={
-                formType === 'in'
-                  ? 'Chọn bên dưới hoặc nhập tên (VD: Anh Dũng, BHYT...)'
-                  : 'Để trống nếu là chi từ quỹ chung...'
-              }
+              placeholder={usesTreatmentEpisodes ? 'Chọn bên dưới hoặc nhập tên'
+                : formType === 'in' ? 'Chọn bên dưới hoặc nhập tên (VD: Anh Dũng, BHYT...)'
+                : 'Để trống nếu là chi từ quỹ chung...'}
               className="w-full min-h-[48px] px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white text-sm font-semibold text-slate-800"
             />
             <div className="flex flex-wrap gap-1.5 mt-2">
@@ -385,7 +436,7 @@ export default function ExpenseEntryFormModal({
                       : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200')
                   }
                 >
-                  💼 Quỹ chung (không ghi tên)
+                  {usesTreatmentEpisodes ? 'Không ghi tên' : '💼 Quỹ chung (không ghi tên)'}
                 </button>
               )}
               {members.map((m) => (

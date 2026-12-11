@@ -12,11 +12,14 @@ import ExpenseOverviewCards from './expenses/ExpenseOverviewCards';
 import ExpenseTransactionList from './expenses/ExpenseTransactionList';
 import ExpenseEntryFormModal from './expenses/ExpenseEntryFormModal';
 import ExpenseReportExportModal from './expenses/ExpenseReportExportModal';
+import { TreatmentExpenseOverview, TreatmentExpenseTotals } from './expenses/TreatmentExpenseOverview';
+import { computeTreatmentExpenseTotals, groupTreatmentExpenses } from './expenses/treatmentExpenseJournal';
 
 export interface ExpenseTrackerViewProps {
   expenses: ExpenseEntry[];
   members: FamilyMember[];
   patientName: string;
+  useTreatmentJournal?: boolean;
   isUnlocked: boolean;
   onUnlockSuccess: () => void;
   onLock: () => void;
@@ -35,6 +38,7 @@ export default function ExpenseSecurityWrapper({
   expenses,
   members,
   patientName,
+  useTreatmentJournal = false,
   isUnlocked,
   onUnlockSuccess,
   onLock,
@@ -51,8 +55,14 @@ export default function ExpenseSecurityWrapper({
   const [initialFormType, setInitialFormType] = useState<ExpenseType>('out');
   const [reportModalOpen, setReportModalOpen] = useState(false);
   const [filterPerson, setFilterPerson] = useState<string>('all');
+  const [showJournal, setShowJournal] = useState(false);
+  const [filterEpisode, setFilterEpisode] = useState('all');
 
   const stats = useMemo(() => computeExpenseStats(expenses), [expenses]);
+  const treatmentGroups = useMemo(
+    () => useTreatmentJournal ? groupTreatmentExpenses(expenses) : undefined,
+    [expenses, useTreatmentJournal]
+  );
 
   if (!isUnlocked) {
     return (
@@ -89,7 +99,9 @@ export default function ExpenseSecurityWrapper({
                 Sổ Theo Dõi Thu Chi Điều Trị
               </h2>
               <p className="text-xs text-slate-600 font-medium">
-                Ghi chép minh bạch các khoản thu chi từ ngày đầu cấp cứu để tiện nhớ &amp; đối chiếu khi cần
+                {useTreatmentJournal
+                  ? 'Các khoản gia đình gửi và các khoản đã chi để chăm sóc Bố.'
+                  : 'Ghi chép các khoản thu chi từ ngày đầu cấp cứu để đối chiếu khi cần.'}
               </p>
             </div>
           </div>
@@ -147,7 +159,7 @@ export default function ExpenseSecurityWrapper({
             className="min-h-[52px] flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-sm shadow-2xs transition cursor-pointer"
           >
             <Minus className="w-4 h-4 shrink-0" />
-            <span>Ghi Khoản Chi Điều Trị</span>
+            <span>{useTreatmentJournal ? 'Ghi khoản chi' : 'Ghi Khoản Chi Điều Trị'}</span>
           </button>
 
           <button
@@ -156,32 +168,71 @@ export default function ExpenseSecurityWrapper({
             className="min-h-[52px] flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-2xs transition cursor-pointer"
           >
             <Plus className="w-4 h-4 shrink-0" />
-            <span>Ghi Khoản Thu Vào Quỹ</span>
+            <span>{useTreatmentJournal ? 'Ghi khoản nhận' : 'Ghi Khoản Thu Vào Quỹ'}</span>
           </button>
         </div>
       </div>
 
-      <ExpenseOverviewCards
-        stats={stats}
-        onSelectPersonFilter={setFilterPerson}
-      />
+      {treatmentGroups ? (
+        <>
+          <TreatmentExpenseTotals totals={computeTreatmentExpenseTotals(expenses)} />
+          <div role="group" aria-label="Cách xem sổ thu chi" className="flex flex-wrap gap-2">
+            {[
+              { label: 'Theo đợt điều trị', journal: false },
+              { label: 'Nhật ký theo ngày', journal: true },
+            ].map(({ label, journal }) => (
+              <button
+                key={label}
+                type="button"
+                aria-pressed={showJournal === journal}
+                onClick={() => {
+                  setFilterEpisode('all');
+                  setShowJournal(journal);
+                }}
+                className="min-h-[48px] rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-800 aria-pressed:bg-teal-800 aria-pressed:text-white"
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {!showJournal && (
+            <TreatmentExpenseOverview
+              groups={treatmentGroups}
+              onOpenJournal={(episode) => {
+                setFilterPerson('all');
+                setFilterEpisode(episode);
+                setShowJournal(true);
+              }}
+            />
+          )}
+        </>
+      ) : (
+        <ExpenseOverviewCards stats={stats} onSelectPersonFilter={setFilterPerson} />
+      )}
 
-      <ExpenseTransactionList
-        expenses={expenses}
-        allPersonNames={stats.allPersonNames}
-        filterPerson={filterPerson}
-        onChangeFilterPerson={setFilterPerson}
-        onEditEntry={openEditForm}
-        onSaveExpense={onSaveExpense}
-        onDeleteEntry={onDeleteExpense}
-        showToast={showToast}
-      />
+      {(!treatmentGroups || showJournal) && (
+        <ExpenseTransactionList
+          expenses={expenses}
+          treatmentGroups={treatmentGroups}
+          filterEpisode={filterEpisode}
+          onChangeFilterEpisode={setFilterEpisode}
+          allPersonNames={stats.allPersonNames}
+          filterPerson={filterPerson}
+          onChangeFilterPerson={setFilterPerson}
+          onEditEntry={openEditForm}
+          onSaveExpense={onSaveExpense}
+          onDeleteEntry={onDeleteExpense}
+          showToast={showToast}
+        />
+      )}
 
       <ExpenseEntryFormModal
         isOpen={isFormOpen}
         editingEntry={editingEntry}
         initialType={initialFormType}
         members={members}
+        treatmentGroups={treatmentGroups}
+        preferredEpisode={filterEpisode}
         onClose={() => setIsFormOpen(false)}
         onSaveExpense={onSaveExpense}
         showToast={showToast}
@@ -191,6 +242,7 @@ export default function ExpenseSecurityWrapper({
         isOpen={reportModalOpen}
         onClose={() => setReportModalOpen(false)}
         expenses={expenses}
+        treatmentGroups={treatmentGroups}
         patientName={patientName}
         showToast={showToast}
       />

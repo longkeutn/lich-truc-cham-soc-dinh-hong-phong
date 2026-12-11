@@ -4,7 +4,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import type { ExpenseCategory, ExpenseEntry, ExpenseStage } from '@/lib/types';
 import { getVietnamDateStr } from '@/lib/config';
 import { Check, Copy, Download, FileText, ShieldCheck, X } from 'lucide-react';
-import { toPng } from 'html-to-image';
+import { toCanvas, toPng } from 'html-to-image';
 import jsPDF from 'jspdf';
 import {
   buildZaloReportText,
@@ -14,12 +14,22 @@ import {
   formatVND,
   STAGE_CONFIG,
 } from './expenseTrackerUtils';
+import { TreatmentExpenseTotals } from './TreatmentExpenseOverview';
+import {
+  buildTreatmentExpenseReportText,
+  computeTreatmentExpenseTotals,
+  describeTreatmentExpense,
+  getTreatmentExpenseParts,
+  sortExpenseJournal,
+  type TreatmentExpenseGroup,
+} from './treatmentExpenseJournal';
 
 interface ExpenseReportExportModalProps {
   isOpen: boolean;
   onClose: () => void;
   expenses: ExpenseEntry[];
   patientName: string;
+  treatmentGroups?: TreatmentExpenseGroup[];
   showToast: (msg: string, type?: 'info' | 'success' | 'warn') => void;
 }
 
@@ -28,6 +38,7 @@ export default function ExpenseReportExportModal({
   onClose,
   expenses,
   patientName,
+  treatmentGroups,
   showToast,
 }: ExpenseReportExportModalProps) {
   const [reportIncludeSummary, setReportIncludeSummary] = useState(true);
@@ -35,21 +46,39 @@ export default function ExpenseReportExportModal({
   const [reportIncludeContributors, setReportIncludeContributors] = useState(true);
   const [reportIncludeDetails, setReportIncludeDetails] = useState(false);
   const [reportStageFilter, setReportStageFilter] = useState<'all' | ExpenseStage>('all');
+  const [episodeFilter, setEpisodeFilter] = useState('all');
   const [copiedZalo, setCopiedZalo] = useState(false);
   const [isExportingImage, setIsExportingImage] = useState(false);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const reportCardRef = useRef<HTMLDivElement | null>(null);
+  const episode = treatmentGroups?.find((group) => group.id === episodeFilter);
+  const scopedRows = episode?.entries ?? expenses;
+  const scopedGroups = episode ? [episode] : treatmentGroups;
 
   const reportData = useMemo(
-    () => computeReportData(expenses, reportStageFilter),
-    [expenses, reportStageFilter]
+    () => computeReportData(scopedRows, treatmentGroups ? 'all' : reportStageFilter),
+    [scopedRows, reportStageFilter, treatmentGroups]
   );
+  const familyContributions = useMemo(() => treatmentGroups
+    ? computeReportData(scopedRows.filter(({ type, category }) =>
+        type === 'in' && category === 'family_contrib'), 'all').rInList
+    : reportData.rInList, [scopedRows, reportData.rInList, treatmentGroups]);
 
   if (!isOpen) return null;
 
   const handleCopyZaloReport = async () => {
     try {
-      const text = buildZaloReportText({
+      const text = scopedGroups ? buildTreatmentExpenseReportText({
+        patientName,
+        scope: episode?.label,
+        entries: scopedRows,
+        groups: scopedGroups,
+        donors: familyContributions,
+        includeSummary: reportIncludeSummary,
+        includeGroups: reportIncludeStageAndCat,
+        includeDonors: reportIncludeContributors,
+        includeDetails: reportIncludeDetails,
+      }) : buildZaloReportText({
         patientName,
         reportStageFilter,
         reportData,
@@ -93,6 +122,33 @@ export default function ExpenseReportExportModal({
     if (!reportCardRef.current) return;
     setIsExportingPdf(true);
     try {
+      if (treatmentGroups) {
+        const reportCanvas = await toCanvas(reportCardRef.current, {
+          cacheBust: true,
+          pixelRatio: 2,
+          backgroundColor: '#ffffff',
+        });
+        const pdf = new jsPDF('p', 'mm', 'a4');
+        const margin = 8;
+        const pageWidth = pdf.internal.pageSize.getWidth() - margin * 2;
+        const pageHeight = pdf.internal.pageSize.getHeight() - margin * 2;
+        const pixelsPerMm = reportCanvas.width / pageWidth;
+        const pagePixels = Math.floor(pageHeight * pixelsPerMm);
+        const pageCanvas = document.createElement('canvas');
+        pageCanvas.width = reportCanvas.width;
+        const context = pageCanvas.getContext('2d');
+        if (!context || pagePixels < 1) throw new Error('Không thể tạo trang PDF');
+        for (let offset = 0; offset < reportCanvas.height; offset += pagePixels) {
+          const height = Math.min(pagePixels, reportCanvas.height - offset);
+          pageCanvas.height = height;
+          context.drawImage(reportCanvas, 0, offset, reportCanvas.width, height, 0, 0, pageCanvas.width, height);
+          if (offset > 0) pdf.addPage();
+          pdf.addImage(pageCanvas, 'PNG', margin, margin, pageWidth, height / pixelsPerMm);
+        }
+        pdf.save(`Bao-cao-thu-chi-dieu-tri-${getVietnamDateStr()}.pdf`);
+        showToast('Đã tải xuống bản PDF thu chi.', 'success');
+        return;
+      }
       const dataUrl = await toPng(reportCardRef.current, {
         cacheBust: true,
         pixelRatio: 2,
@@ -138,9 +194,17 @@ export default function ExpenseReportExportModal({
         <div className="bg-slate-50 rounded-2xl p-3.5 border border-slate-200 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-extrabold text-slate-700 uppercase">
-              Phạm vi giai đoạn:
+              {treatmentGroups ? 'Phạm vi báo cáo' : 'Phạm vi giai đoạn:'}
             </span>
-            <select
+            {treatmentGroups ? <select
+              aria-label="Chọn đợt điều trị để xuất"
+              value={episode?.id ?? 'all'}
+              onChange={(e) => setEpisodeFilter(e.target.value)}
+              className="min-h-[48px] px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800"
+            >
+              <option value="all">Toàn bộ quá trình điều trị</option>
+              {treatmentGroups.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+            </select> : <select
               value={reportStageFilter}
               onChange={(e) => setReportStageFilter(e.target.value as 'all' | ExpenseStage)}
               className="min-h-[48px] min-w-[48px] px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800"
@@ -149,7 +213,7 @@ export default function ExpenseReportExportModal({
               <option value="emergency">🚑 Chỉ riêng Giai đoạn Cấp cứu &amp; Nằm viện</option>
               <option value="rehab_hospital">🏥 Chỉ riêng Giai đoạn Tái khám &amp; Phục hồi</option>
               <option value="home_care">🏠 Chỉ riêng Giai đoạn Chăm sóc tại nhà</option>
-            </select>
+            </select>}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-slate-200/70 text-xs">
@@ -160,7 +224,7 @@ export default function ExpenseReportExportModal({
                 onChange={(e) => setReportIncludeSummary(e.target.checked)}
                 className="rounded text-teal-700"
               />
-              <span>1. Hiện Tổng cân đối Thu - Chi - Tồn</span>
+              <span>{treatmentGroups ? 'Tổng số đã chi và gia đình đã gửi' : '1. Hiện Tổng cân đối Thu - Chi - Tồn'}</span>
             </label>
             <label className="flex items-center gap-2 font-bold text-slate-700 cursor-pointer">
               <input
@@ -169,7 +233,7 @@ export default function ExpenseReportExportModal({
                 onChange={(e) => setReportIncludeStageAndCat(e.target.checked)}
                 className="rounded text-teal-700"
               />
-              <span>2. Hiện Tổng hợp theo Giai đoạn &amp; Nhóm</span>
+              <span>{treatmentGroups ? 'Tóm tắt theo đợt điều trị' : '2. Hiện Tổng hợp theo Giai đoạn & Nhóm'}</span>
             </label>
             <label className="flex items-center gap-2 font-bold text-slate-700 cursor-pointer">
               <input
@@ -178,7 +242,7 @@ export default function ExpenseReportExportModal({
                 onChange={(e) => setReportIncludeContributors(e.target.checked)}
                 className="rounded text-teal-700"
               />
-              <span>3. Hiện Ghi nhận đóng góp &amp; Nguồn thu</span>
+              <span>{treatmentGroups ? 'Các khoản gia đình gửi' : '3. Hiện Ghi nhận đóng góp & Nguồn thu'}</span>
             </label>
             <label className="flex items-center gap-2 font-bold text-slate-700 cursor-pointer">
               <input
@@ -187,7 +251,7 @@ export default function ExpenseReportExportModal({
                 onChange={(e) => setReportIncludeDetails(e.target.checked)}
                 className="rounded text-teal-700"
               />
-              <span>4. Kèm bảng kê chi tiết từng khoản</span>
+              <span>{treatmentGroups ? 'Kèm nhật ký theo ngày' : '4. Kèm bảng kê chi tiết từng khoản'}</span>
             </label>
           </div>
         </div>
@@ -206,7 +270,7 @@ export default function ExpenseReportExportModal({
               </h4>
               <p className="text-xs text-slate-600">
                 Ngày tổng hợp: {formatDateVN(getVietnamDateStr())} ·{' '}
-                {reportStageFilter === 'all'
+                {treatmentGroups ? (episode?.label ?? 'Toàn bộ quá trình điều trị') : reportStageFilter === 'all'
                   ? 'Toàn bộ quá trình điều trị'
                   : STAGE_CONFIG[reportStageFilter].label}
               </p>
@@ -214,7 +278,9 @@ export default function ExpenseReportExportModal({
             <ShieldCheck className="w-8 h-8 text-teal-700 shrink-0" />
           </div>
 
-          {reportIncludeSummary && (
+          {reportIncludeSummary && (treatmentGroups
+            ? <TreatmentExpenseTotals totals={computeTreatmentExpenseTotals(scopedRows)} />
+            : (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
                 <div className="text-[11px] font-bold text-emerald-800 uppercase">
@@ -265,9 +331,27 @@ export default function ExpenseReportExportModal({
                 </div>
               </div>
             </div>
+          ))}
+
+          {reportIncludeStageAndCat && scopedGroups && scopedGroups.length > 0 && (
+            <section className="space-y-2 pt-2 border-t border-slate-100">
+              <h5 className="text-sm font-bold">Theo đợt điều trị</h5>
+              <ul className="divide-y divide-slate-100">
+                {scopedGroups.map(({ id, label, period, totals }) => (
+                  <li key={id} className="flex justify-between gap-3 py-2 text-xs">
+                    <div>
+                      <p className="font-bold">{label}</p>
+                      <p className="text-slate-600">{period}</p>
+                      <p className="text-slate-700">{getTreatmentExpenseParts(totals)}</p>
+                    </div>
+                    <span className="shrink-0 font-semibold tabular-nums">{formatVND(totals.spent)}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
           )}
 
-          {reportIncludeStageAndCat && reportData.rOut > 0 && (
+          {reportIncludeStageAndCat && !treatmentGroups && reportData.rOut > 0 && (
             <div className="space-y-2 pt-2 border-t border-slate-100">
               <div className="text-xs font-extrabold text-slate-700 uppercase">
                 Phân bổ theo nhóm chi phí chính
@@ -297,7 +381,20 @@ export default function ExpenseReportExportModal({
             </div>
           )}
 
-          {reportIncludeContributors &&
+          {reportIncludeContributors && treatmentGroups && familyContributions.length > 0 && (
+            <section className="space-y-2 pt-2 border-t border-slate-100">
+              <h5 className="text-sm font-bold">Các khoản gia đình gửi</h5>
+              <ul className="divide-y divide-slate-100">
+                {familyContributions.map(({ name, amount }) => (
+                  <li key={name} className="flex justify-between gap-3 py-2 text-xs">
+                    <span>{name}</span>
+                    <span className="font-semibold tabular-nums">{formatVND(amount)}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {reportIncludeContributors && !treatmentGroups &&
             (reportData.rInList.length > 0 || reportData.rOutPayerList.length > 0) && (
               <div className="space-y-2 pt-2 border-t border-slate-100">
                 <div className="text-xs font-extrabold text-slate-700 uppercase">
@@ -341,10 +438,12 @@ export default function ExpenseReportExportModal({
           {reportIncludeDetails && reportData.list.length > 0 && (
             <div className="space-y-1.5 pt-2 border-t border-slate-100">
               <div className="text-xs font-extrabold text-slate-700 uppercase">
-                Bảng kê chi tiết ({reportData.list.length} khoản)
+                {treatmentGroups ? 'Nhật ký theo ngày' : 'Bảng kê chi tiết'} ({reportData.list.length} khoản)
               </div>
-              <div className="divide-y divide-slate-100 text-xs max-h-60 overflow-y-auto">
-                {reportData.list.map((item) => (
+              <div className={`divide-y divide-slate-100 text-xs ${treatmentGroups ? '' : 'max-h-60 overflow-y-auto'}`}>
+                {(treatmentGroups ? sortExpenseJournal(reportData.list) : reportData.list).map((item) => {
+                  const detail = treatmentGroups ? describeTreatmentExpense(item) : undefined;
+                  return (
                   <div key={item.id} className="py-1.5 flex items-center justify-between gap-2">
                     <div className="min-w-0">
                       <span className="font-bold text-slate-600 mr-1.5">
@@ -354,17 +453,19 @@ export default function ExpenseReportExportModal({
                       {item.personName && (
                         <span className="text-slate-600 ml-1">({item.personName})</span>
                       )}
+                      {detail?.label && <span className="text-slate-600 ml-1">· {detail.label}</span>}
                     </div>
                     <span
                       className={`font-extrabold shrink-0 ${
                         item.type === 'in' ? 'text-emerald-700' : 'text-rose-700'
                       }`}
                     >
-                      {item.type === 'in' ? '+' : '-'}
+                      {detail?.sign ?? (item.type === 'in' ? '+' : '-')}
                       {formatVND(item.amount)}
                     </span>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}

@@ -45,6 +45,7 @@ export interface FamilyManagementHubProps {
   contacts: EmergencyContact[];
   shifts: ShiftRecord[];
   expensesCount: number;
+  useTreatmentJournal?: boolean;
   todayStr: string;
   isLoading: boolean;
   isAdmin: boolean;
@@ -76,6 +77,7 @@ export function FamilyManagementHub({
   contacts,
   shifts,
   expensesCount,
+  useTreatmentJournal = false,
   todayStr,
   isLoading,
   isAdmin,
@@ -231,8 +233,9 @@ export function FamilyManagementHub({
               Sổ Thu Chi Y Tế &amp; Điều Trị
             </h3>
             <p className="text-sm text-text-body leading-relaxed">
-              Theo dõi minh bạch quỹ đóng góp, viện phí, thuốc men, tiền ứng trước theo từng
-              giai đoạn điều trị ({expensesCount} mục đã lưu).
+              {useTreatmentJournal
+                ? `Xem khoản gia đình gửi, viện phí và tiền thuốc theo từng đợt điều trị (${expensesCount} khoản).`
+                : `Theo dõi minh bạch quỹ đóng góp, viện phí, thuốc men, tiền ứng trước theo từng giai đoạn điều trị (${expensesCount} mục đã lưu).`}
             </p>
           </div>
 

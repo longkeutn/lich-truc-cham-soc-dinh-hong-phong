@@ -251,6 +251,7 @@ export type AppMode = 'home_care' | 'icu';
 export type ExpenseType = 'out' | 'in';
 
 export type ExpenseStage = 'emergency' | 'rehab_hospital' | 'home_care';
+export type TreatmentExpenseStage = `episode:${string}`;
 
 export type ExpenseCategory =
   // Danh mục Khoản Chi ('out')
@@ -279,7 +280,7 @@ export interface ExpenseEntry {
   date: string;                 // YYYY-MM-DD (hỗ trợ nhập lùi ngày về đợt cấp cứu đầu tiên)
   type: ExpenseType;            // 'out' = Chi điều trị, 'in' = Thu vào quỹ
   amount: number;               // Số tiền (VNĐ)
-  stage: ExpenseStage;          // Giai đoạn điều trị
+  stage: ExpenseStage | TreatmentExpenseStage; // Giai đoạn hoặc đợt điều trị đã chọn
   category: ExpenseCategory;    // Nhóm danh mục
   title: string;                // Nội dung khoản thu/chi
   personName?: string;          // Người gửi vào quỹ (khi 'in') hoặc Người thanh toán/ứng (khi 'out')

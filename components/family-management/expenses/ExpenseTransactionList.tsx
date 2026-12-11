@@ -28,9 +28,21 @@ import {
   STAGE_CONFIG,
 } from './expenseTrackerUtils';
 import { MedicalEmptyState } from '@/components/ui-kit';
+import {
+  describeTreatmentExpense,
+  getTreatmentCategoryLabel,
+  getTreatmentEpisode,
+  getTreatmentEpisodeLabel,
+  sortExpenseJournal,
+  TREATMENT_PAYMENT_LABELS,
+  type TreatmentExpenseGroup,
+} from './treatmentExpenseJournal';
 
 interface ExpenseTransactionListProps {
   expenses: ExpenseEntry[];
+  treatmentGroups?: TreatmentExpenseGroup[];
+  filterEpisode: string;
+  onChangeFilterEpisode: (id: string) => void;
   allPersonNames: string[];
   filterPerson: string;
   onChangeFilterPerson: (person: string) => void;
@@ -42,6 +54,9 @@ interface ExpenseTransactionListProps {
 
 export default function ExpenseTransactionList({
   expenses,
+  treatmentGroups,
+  filterEpisode,
+  onChangeFilterEpisode,
   allPersonNames,
   filterPerson,
   onChangeFilterPerson,
@@ -62,10 +77,12 @@ export default function ExpenseTransactionList({
   const [deletingEntry, setDeletingEntry] = useState<ExpenseEntry | null>(null);
   const [reimbursingId, setReimbursingId] = useState<string | null>(null);
 
+  const usesTreatmentEpisodes = treatmentGroups !== undefined;
   const hasActiveFilters = Boolean(
     filterType !== 'all' ||
       filterPerson !== 'all' ||
       filterStage !== 'all' ||
+      filterEpisode !== 'all' ||
       filterCategory !== 'all' ||
       filterPaymentSource !== 'all' ||
       searchQuery ||
@@ -74,9 +91,10 @@ export default function ExpenseTransactionList({
   );
 
   const filteredExpenses = useMemo(() => {
-    return expenses.filter((item) => {
+    const matches = expenses.filter((item) => {
       if (filterType !== 'all' && item.type !== filterType) return false;
       if (filterStage !== 'all' && item.stage !== filterStage) return false;
+      if (usesTreatmentEpisodes && filterEpisode !== 'all' && getTreatmentEpisode(item) !== filterEpisode) return false;
       if (filterCategory !== 'all' && item.category !== filterCategory) return false;
       if (filterPaymentSource !== 'all') {
         if (item.type !== 'out') return false;
@@ -97,15 +115,20 @@ export default function ExpenseTransactionList({
         const matchTitle = (item.title || '').toLowerCase().includes(q);
         const matchPerson = (item.personName || '').toLowerCase().includes(q);
         const matchNote = (item.note || '').toLowerCase().includes(q);
-        const matchCat = (CATEGORY_CONFIG[item.category]?.label || '').toLowerCase().includes(q);
+        const label = CATEGORY_CONFIG[item.category]?.label || '';
+        const matchCat = (usesTreatmentEpisodes ? getTreatmentCategoryLabel(item.category, label) : label)
+          .toLowerCase().includes(q);
         if (!matchTitle && !matchPerson && !matchNote && !matchCat) return false;
       }
       return true;
     });
+    return usesTreatmentEpisodes ? sortExpenseJournal(matches) : matches;
   }, [
     expenses,
     filterType,
     filterStage,
+    filterEpisode,
+    usesTreatmentEpisodes,
     filterCategory,
     filterPaymentSource,
     filterPerson,
@@ -148,17 +171,17 @@ export default function ExpenseTransactionList({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <h3 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
             <Filter className="w-4 h-4 text-teal-700" />
-            <span>Sổ Chi Tiết Các Khoản Thu Chi ({filteredExpenses.length})</span>
+            <span>{usesTreatmentEpisodes ? 'Nhật ký theo ngày' : 'Sổ Chi Tiết Các Khoản Thu Chi'} ({filteredExpenses.length})</span>
           </h3>
 
-          <div className="flex flex-wrap items-center gap-2 text-xs">
+          {!usesTreatmentEpisodes && <div className="flex flex-wrap items-center gap-2 text-xs">
             <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold">
               Thu đang lọc: +{formatVND(filteredTotals.fIn)}
             </span>
             <span className="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-800 border border-rose-200 font-bold">
               Chi đang lọc: -{formatVND(filteredTotals.fOut)}
             </span>
-          </div>
+          </div>}
         </div>
 
         {/* Thanh tìm kiếm & Lọc đa chiều */}
@@ -179,7 +202,7 @@ export default function ExpenseTransactionList({
             onChange={(e) => setFilterType(e.target.value as 'all' | ExpenseType)}
             className="min-h-[48px] min-w-[48px] px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-600"
           >
-            <option value="all">Tất cả: Thu &amp; Chi</option>
+            <option value="all">Tất cả khoản nhận và chi</option>
             <option value="out">➖ Chỉ xem Khoản Chi</option>
             <option value="in">➕ Chỉ xem Khoản Thu</option>
           </select>
@@ -195,10 +218,18 @@ export default function ExpenseTransactionList({
                 👤 {n}
               </option>
             ))}
-            <option value="__shared_fund__">💼 Quỹ chung (không ghi tên)</option>
+            {!usesTreatmentEpisodes && <option value="__shared_fund__">💼 Quỹ chung (không ghi tên)</option>}
           </select>
 
-          <select
+          {usesTreatmentEpisodes ? <select
+            aria-label="Lọc theo đợt điều trị"
+            value={filterEpisode}
+            onChange={(e) => onChangeFilterEpisode(e.target.value)}
+            className="min-h-[48px] min-w-[48px] px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-bold text-slate-700"
+          >
+            <option value="all">Mọi đợt điều trị</option>
+            {treatmentGroups.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+          </select> : <select
             value={filterStage}
             onChange={(e) => setFilterStage(e.target.value as 'all' | ExpenseStage)}
             className="min-h-[48px] min-w-[48px] px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-600"
@@ -207,7 +238,7 @@ export default function ExpenseTransactionList({
             <option value="emergency">🚑 Cấp cứu &amp; Nằm viện</option>
             <option value="rehab_hospital">🏥 Tái khám &amp; Phục hồi</option>
             <option value="home_care">🏠 Chăm sóc tại nhà</option>
-          </select>
+          </select>}
 
           <select
             value={filterCategory}
@@ -217,7 +248,9 @@ export default function ExpenseTransactionList({
             <option value="all">Mọi danh mục</option>
             {(Object.keys(CATEGORY_CONFIG) as ExpenseCategory[]).map((cat) => (
               <option key={cat} value={cat}>
-                {CATEGORY_CONFIG[cat].icon} {CATEGORY_CONFIG[cat].label}
+                {CATEGORY_CONFIG[cat].icon} {usesTreatmentEpisodes
+                  ? getTreatmentCategoryLabel(cat, CATEGORY_CONFIG[cat].label)
+                  : CATEGORY_CONFIG[cat].label}
               </option>
             ))}
           </select>
@@ -244,10 +277,10 @@ export default function ExpenseTransactionList({
             onChange={(e) => setFilterPaymentSource(e.target.value as 'all' | PaymentSource)}
             className="min-h-[48px] min-w-[48px] px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs font-bold text-slate-700"
           >
-            <option value="all">Mọi nguồn tiền</option>
+            <option value="all">{usesTreatmentEpisodes ? 'Mọi cách ghi khoản chi' : 'Mọi nguồn tiền'}</option>
             {(Object.keys(PAYMENT_SOURCE_CONFIG) as PaymentSource[]).map((src) => (
               <option key={src} value={src}>
-                {PAYMENT_SOURCE_CONFIG[src].icon} {PAYMENT_SOURCE_CONFIG[src].shortLabel}
+                {usesTreatmentEpisodes ? TREATMENT_PAYMENT_LABELS[src] : `${PAYMENT_SOURCE_CONFIG[src].icon} ${PAYMENT_SOURCE_CONFIG[src].shortLabel}`}
               </option>
             ))}
           </select>
@@ -258,6 +291,7 @@ export default function ExpenseTransactionList({
                 setFilterType('all');
                 onChangeFilterPerson('all');
                 setFilterStage('all');
+                onChangeFilterEpisode('all');
                 setFilterCategory('all');
                 setFilterPaymentSource('all');
                 setSearchQuery('');
@@ -277,7 +311,9 @@ export default function ExpenseTransactionList({
             icon={<Wallet className="w-8 h-8" />}
             badge="Sổ Thu Chi Điều Trị"
             title="Chưa có khoản thu hoặc chi nào trong danh sách"
-            description="Bạn có thể bấm nút Ghi Khoản Chi Điều Trị hoặc Ghi Khoản Thu Vào Quỹ ở thanh công cụ phía trên (hỗ trợ chọn lùi ngày về những ngày đầu cấp cứu)."
+            description={usesTreatmentEpisodes
+              ? 'Dùng nút Ghi khoản chi hoặc Ghi khoản nhận để thêm giao dịch.'
+              : 'Dùng các nút phía trên để ghi khoản thu hoặc chi.'}
             tone="warning"
             secondaryAction={
               hasActiveFilters
@@ -286,6 +322,7 @@ export default function ExpenseTransactionList({
                     onClick: () => {
                       setFilterType('all');
                       setFilterStage('all');
+                      onChangeFilterEpisode('all');
                       setFilterCategory('all');
                       setFilterPaymentSource('all');
                       onChangeFilterPerson('all');
@@ -299,16 +336,19 @@ export default function ExpenseTransactionList({
           />
         ) : (
           <div className="space-y-2.5">
-            {filteredExpenses.map((item) => {
+            {filteredExpenses.map((item, index) => {
               const catInfo = CATEGORY_CONFIG[item.category] || CATEGORY_CONFIG.other_expense;
-              const stgInfo = STAGE_CONFIG[item.stage || 'home_care'];
+              const stgInfo = STAGE_CONFIG[(item.stage || 'home_care') as ExpenseStage];
               const isOut = item.type === 'out';
               const paySrc = normalizePaymentSource(item.paymentSource);
               const paySrcInfo = PAYMENT_SOURCE_CONFIG[paySrc];
+              const showDay = usesTreatmentEpisodes && item.date !== filteredExpenses[index - 1]?.date;
+              const sign = usesTreatmentEpisodes ? describeTreatmentExpense(item).sign : isOut ? '-' : '+';
 
               return (
+                <React.Fragment key={item.id}>
+                {showDay && <h4 className="pt-2 text-sm font-bold text-slate-700">{formatDateVN(item.date)}</h4>}
                 <div
-                  key={item.id}
                   className="p-3.5 sm:p-4 rounded-2xl border border-slate-200 hover:border-slate-300 bg-white transition flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                 >
                   <div className="flex items-start gap-3 min-w-0 flex-1">
@@ -324,33 +364,36 @@ export default function ExpenseTransactionList({
 
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="text-xs font-extrabold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md">
+                        {!usesTreatmentEpisodes && <span className="text-xs font-extrabold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md">
                           {formatDateVN(item.date)}
-                        </span>
+                        </span>}
                         <span
                           className={`text-xs font-bold px-2 py-0.5 rounded-md border ${catInfo.badgeClass}`}
                         >
-                          {catInfo.label}
+                          {usesTreatmentEpisodes ? getTreatmentCategoryLabel(item.category, catInfo.label) : catInfo.label}
                         </span>
-                        {isOut && stgInfo && (
+                        {usesTreatmentEpisodes ? (
+                          <span className="text-xs text-slate-600">{getTreatmentEpisodeLabel(getTreatmentEpisode(item))}</span>
+                        ) : isOut && stgInfo && (
                           <span
                             className={`text-xs font-bold px-2 py-0.5 rounded-md border ${stgInfo.badgeClass}`}
                           >
                             {stgInfo.icon} {stgInfo.shortLabel}
                           </span>
                         )}
-                        {isOut && item.category !== 'internal_transfer' && (
+                        {isOut && item.category !== 'internal_transfer' &&
+                          (!usesTreatmentEpisodes || paySrc !== 'fund_or_advance') && (
                           <span
                             className={`text-xs font-bold px-2 py-0.5 rounded-md border ${paySrcInfo.badgeClass}`}
                           >
-                            {paySrcInfo.icon} {paySrcInfo.shortLabel}
+                            {usesTreatmentEpisodes ? TREATMENT_PAYMENT_LABELS[paySrc] : `${paySrcInfo.icon} ${paySrcInfo.shortLabel}`}
                           </span>
                         )}
                       </div>
 
-                      <h4 className="text-sm sm:text-base font-extrabold text-slate-900 mt-1 break-words">
+                      <h5 className="text-sm sm:text-base font-extrabold text-slate-900 mt-1 break-words">
                         {item.title}
-                      </h4>
+                      </h5>
 
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 mt-1 text-xs text-slate-600">
                         {item.personName && (
@@ -358,7 +401,9 @@ export default function ExpenseTransactionList({
                             <User className="w-3.5 h-3.5 text-slate-500" />
                             {isOut
                               ? 'Người thanh toán: ' + item.personName
-                              : 'Người gửi / Nguồn thu: ' + item.personName}
+                              : usesTreatmentEpisodes && item.category === 'insurance_support'
+                                ? 'Người nhận tại viện: ' + item.personName
+                                : 'Người gửi: ' + item.personName}
                           </span>
                         )}
                         {item.note && (
@@ -387,12 +432,12 @@ export default function ExpenseTransactionList({
                         isOut ? 'text-rose-600' : 'text-emerald-600'
                       }`}
                     >
-                      {isOut ? '-' : '+'}
+                      {sign}
                       {formatVND(item.amount)}
                     </div>
 
                     <div className="flex items-center gap-1.5">
-                      {isOut && paySrc === 'direct_member' && (
+                      {!usesTreatmentEpisodes && isOut && paySrc === 'direct_member' && (
                         <button
                           type="button"
                           onClick={() => void handleMarkReimbursed(item)}
@@ -425,6 +470,7 @@ export default function ExpenseTransactionList({
                     </div>
                   </div>
                 </div>
+                </React.Fragment>
               );
             })}
           </div>

@@ -22,7 +22,12 @@ import {
 import { FamilyManagementHub } from '@/components/family-management/FamilyManagementHub';
 import { MedicalSkeletonLoader } from '@/components/ui-kit';
 import type { PatientInfo } from '@/lib/types';
-import { APP_SHORT_TITLE, IS_KY_NIEM_ONLY_MODE } from '@/lib/config';
+import {
+  APP_SHORT_TITLE,
+  IS_FAMILY_STANDARD_MODE,
+  IS_KY_NIEM_ONLY_MODE,
+  IS_YOUNG_FAMILY_MODE,
+} from '@/lib/config';
 import { verifyExpensePinAction, changeExpensePinAction } from '@/lib/actions';
 import { useCareDataSync } from '@/hooks/useCareDataSync';
 import { useHealthProfileManager } from '@/hooks/useHealthProfileManager';
@@ -46,6 +51,7 @@ const StandaloneDoctorReportModal = dynamic(
 const KyNiemInteractiveClient = dynamic(
   () => import('@/components/ky-niem/KyNiemInteractiveClient').then((m) => m.KyNiemInteractiveClient)
 );
+const USE_TREATMENT_EXPENSE_JOURNAL = !IS_FAMILY_STANDARD_MODE && !IS_YOUNG_FAMILY_MODE;
 
 export default function CareSchedulePage() {
   if (IS_KY_NIEM_ONLY_MODE) {
@@ -374,6 +380,7 @@ function CareSchedulePageInner() {
               contacts={sync.contacts}
               shifts={sync.shifts}
               expensesCount={sync.expenses.length}
+              useTreatmentJournal={USE_TREATMENT_EXPENSE_JOURNAL}
               todayStr={sync.todayStr}
               isLoading={sync.isLoading}
               isAdmin={ui.isAdmin}
@@ -413,6 +420,7 @@ function CareSchedulePageInner() {
               expenses={sync.expenses}
               members={sync.members}
               patientName={sync.patientInfo.name}
+              useTreatmentJournal={USE_TREATMENT_EXPENSE_JOURNAL}
               isUnlocked={ui.isExpenseUnlocked}
               onUnlockSuccess={ui.handleUnlockExpenseSuccess}
               onLock={ui.handleLockExpense}
