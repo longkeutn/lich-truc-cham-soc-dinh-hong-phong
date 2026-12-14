@@ -1396,11 +1396,25 @@ function handleHealthStatusJournal(ss, request) {
     }
   }
 
-  const fields = ['id', 'profileId', 'date', 'time', 'tags', 'note', 'pulse', 'pulseSource',
-    'temperature', 'durationMinutes', 'followUpPulse', 'followUpAfterMinutes', 'recordedBy'];
+  const fields = [
+    'id', 'profileId', 'date', 'time', 'tags', 'note', 'pulse', 'pulseSource',
+    'temperature', 'durationMinutes', 'followUpPulse', 'followUpAfterMinutes',
+    'glucose', 'glucoseUnit', 'glucoseContext', 'glucoseSource',
+    'lastMealTime', 'coffeeTime', 'recordedBy',
+  ];
   const entry = {};
   for (const field of fields) {
     if (input[field] !== undefined) entry[field] = input[field];
+  }
+  if (Array.isArray(input.followUps) && input.followUps.length > 0) {
+    const fuFields = ['id', 'time', 'glucose', 'glucoseUnit', 'pulse', 'afterFoodOrDrink', 'symptomsRelieved', 'note'];
+    entry.followUps = input.followUps.map(fu => {
+      const cleanFu = {};
+      for (const f of fuFields) {
+        if (fu[f] !== undefined) cleanFu[f] = fu[f];
+      }
+      return cleanFu;
+    });
   }
   sheet.getRange(rowNumber, 1, 1, 3).setValues([[input.id, profileId, JSON.stringify(entry)]]);
   SpreadsheetApp.flush();
@@ -1408,13 +1422,34 @@ function handleHealthStatusJournal(ss, request) {
 }
 
 function isValidHealthStatusJournalEntry(entry) {
+  const timePattern = /^([01]\\d|2[0-3]):[0-5]\\d$/;
   function optionalNumber(value, min, max, integer) {
     return value === undefined || (typeof value === 'number' && Number.isFinite(value) &&
       value >= min && value <= max && (!integer || Number.isInteger(value)));
   }
+  function isValidGlucosePair(value, unit) {
+    if (value === undefined) return unit === undefined;
+    if (unit !== 'mmol/L' && unit !== 'mg/dL') return false;
+    if (typeof value !== 'number' || !Number.isFinite(value)) return false;
+    return unit === 'mg/dL' ? (value >= 18 && value <= 900) : (value >= 1 && value <= 50);
+  }
+  function isValidFollowUp(fu) {
+    if (!fu || typeof fu !== 'object' ||
+      typeof fu.id !== 'string' || !/^fu-[a-zA-Z0-9-]{1,60}$/.test(fu.id) ||
+      typeof fu.time !== 'string' || !timePattern.test(fu.time) ||
+      !isValidGlucosePair(fu.glucose, fu.glucoseUnit) ||
+      !optionalNumber(fu.pulse, 1, 350, true) ||
+      (fu.afterFoodOrDrink !== undefined && typeof fu.afterFoodOrDrink !== 'boolean') ||
+      (fu.symptomsRelieved !== undefined && typeof fu.symptomsRelieved !== 'boolean') ||
+      (fu.note !== undefined && (typeof fu.note !== 'string' || fu.note.length > 300))) {
+      return false;
+    }
+    return Boolean(fu.glucose !== undefined || fu.pulse !== undefined ||
+      fu.afterFoodOrDrink || fu.symptomsRelieved || (fu.note && fu.note.trim()));
+  }
   if (!entry || typeof entry.id !== 'string' || !/^hs-[a-zA-Z0-9-]{1,80}$/.test(entry.id) ||
     typeof entry.date !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(entry.date) ||
-    typeof entry.time !== 'string' || !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(entry.time) ||
+    typeof entry.time !== 'string' || !timePattern.test(entry.time) ||
     !Array.isArray(entry.tags) || entry.tags.length > 30 ||
     !entry.tags.every(tag => typeof tag === 'string' && tag.length > 0 && tag.length <= 150) ||
     typeof entry.note !== 'string' || entry.note.length > 1000 ||
@@ -1427,11 +1462,24 @@ function isValidHealthStatusJournalEntry(entry) {
     (entry.followUpAfterMinutes !== undefined && entry.followUpPulse === undefined) ||
     (entry.pulseSource !== undefined && (
       entry.pulse === undefined || !['amazfit', 'omron', 'manual', 'other'].includes(entry.pulseSource)
+    )) ||
+    !isValidGlucosePair(entry.glucose, entry.glucoseUnit) ||
+    (entry.glucoseContext !== undefined && (
+      entry.glucose === undefined || !['symptomatic', 'fasting', 'before_meal', 'after_meal', 'recheck'].includes(entry.glucoseContext)
+    )) ||
+    (entry.glucoseSource !== undefined && (
+      entry.glucose === undefined || !['yuwell_582', 'other_meter'].includes(entry.glucoseSource)
+    )) ||
+    (entry.lastMealTime !== undefined && (typeof entry.lastMealTime !== 'string' || !timePattern.test(entry.lastMealTime))) ||
+    (entry.coffeeTime !== undefined && (typeof entry.coffeeTime !== 'string' || !timePattern.test(entry.coffeeTime))) ||
+    (entry.followUps !== undefined && (
+      !Array.isArray(entry.followUps) || entry.followUps.length > 10 || !entry.followUps.every(isValidFollowUp)
     ))) return false;
   const date = new Date(entry.date + 'T00:00:00Z');
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === entry.date &&
     Boolean(entry.tags.length || entry.note.trim() || entry.pulse !== undefined ||
-      entry.temperature !== undefined || entry.followUpPulse !== undefined);
+      entry.temperature !== undefined || entry.followUpPulse !== undefined ||
+      entry.glucose !== undefined || (entry.followUps && entry.followUps.length > 0));
 }
 
 function jsonResponse(data) {

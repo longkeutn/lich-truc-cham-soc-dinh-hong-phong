@@ -21,9 +21,20 @@ import {
   evaluateVitalReading,
   compareVitalsDesc,
   getVietnamDateStr,
+  normalizeDateStr,
 } from '@/lib/config';
 import { isRoutineActiveOnDate } from '@/lib/medicalVisitUtils';
-import { describeHealthStatus, type HealthStatusEntry } from '@/lib/healthStatusJournal';
+import {
+  describeHealthStatus,
+  extractHomeGlucosePoints,
+  formatFollowUpSummary,
+  formatGlucoseReading,
+  HEALTH_STATUS_GLUCOSE_CONTEXTS,
+  HEALTH_STATUS_GLUCOSE_SOURCES,
+  isLowSelfMeasuredGlucose,
+  type HealthStatusEntry,
+  type HealthStatusGlucoseUnit,
+} from '@/lib/healthStatusJournal';
 import {
   ALL_SLOTS,
   DATE_RANGE_OPTIONS,
@@ -78,14 +89,40 @@ export function DoctorSummaryExportModal({
 }: DoctorSummaryExportModalProps) {
   const [doctorModalTab, setDoctorModalTab] = useState<'sheet' | 'zalo'>('sheet');
   const [copiedSummary, setCopiedSummary] = useState(false);
-  const [includeHealthStatus, setIncludeHealthStatus] = useState(false);
-  const statusLines = useMemo(() => {
+  const initialIncludeStatus = useMemo(
+    () =>
+      normalizedVitals.length === 0 ||
+      extractHomeGlucosePoints(healthStatusEntries ?? []).length > 0,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  );
+  const [includeHealthStatus, setIncludeHealthStatus] = useState(initialIncludeStatus);
+  const statusEntriesInRange = useMemo(() => {
     const days = { today: 0, '3d': 2, '7d': 6, '14d': 13, '30d': 29 };
     const cutoff = dateRange === 'all' ? '' : daysAgo(days[dateRange]);
-    return (healthStatusEntries ?? []).filter(entry => entry.date >= cutoff)
-      .sort(compareVitalsDesc)
-      .map(entry => `${fmtDateShort(entry.date)} ${entry.time} · ${describeHealthStatus(entry)}`);
+    return (healthStatusEntries ?? [])
+      .filter((entry) => entry.date >= cutoff)
+      .sort(compareVitalsDesc);
   }, [healthStatusEntries, dateRange]);
+
+  const statusLines = useMemo(
+    () =>
+      statusEntriesInRange.map(
+        (entry) => `${fmtDateShort(entry.date)} ${entry.time} · ${describeHealthStatus(entry)}`
+      ),
+    [statusEntriesInRange]
+  );
+
+  const homeGlucoseCountInRange = useMemo(
+    () => extractHomeGlucosePoints(statusEntriesInRange).length,
+    [statusEntriesInRange]
+  );
+
+  const latestHospitalLab = useMemo(() => {
+    return [...labResults]
+      .filter((r) => !r.recordKind || r.recordKind === 'lab')
+      .sort((a, b) => normalizeDateStr(b.date).localeCompare(normalizeDateStr(a.date)))[0];
+  }, [labResults]);
 
   const reportParams = useMemo(
     () => ({
@@ -99,6 +136,7 @@ export function DoctorSummaryExportModal({
       careRoutines,
       labResults,
       statusLines: includeHealthStatus ? statusLines : [],
+      statusEntries: includeHealthStatus ? statusEntriesInRange : [],
       summaryStats,
       complianceStats,
     }),
@@ -114,6 +152,7 @@ export function DoctorSummaryExportModal({
       labResults,
       includeHealthStatus,
       statusLines,
+      statusEntriesInRange,
       summaryStats,
       complianceStats,
     ]
@@ -222,16 +261,86 @@ export function DoctorSummaryExportModal({
 
         {/* Body */}
         <div className="p-4 sm:p-6 overflow-y-auto space-y-4 flex-1">
-          {statusLines.length > 0 && <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
-            <input type="checkbox" checked={includeHealthStatus}
-              onChange={event => setIncludeHealthStatus(event.target.checked)} />
-            Đưa nhật ký trạng thái vào báo cáo ({statusLines.length})
-          </label>}
-          {includeHealthStatus && statusLines.length > 0 && doctorModalTab === 'sheet' && (
-            <section className="rounded-xl border border-slate-200 p-3">
-              <h4 className="text-sm font-bold">Trạng thái cơ thể tự ghi nhận</h4>
-              <ul className="list-disc pl-5 text-sm">
-                {statusLines.map((line, index) => <li key={index}>{line}</li>)}
+          {statusEntriesInRange.length > 0 && (
+            <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
+              <input
+                type="checkbox"
+                checked={includeHealthStatus}
+                onChange={event => setIncludeHealthStatus(event.target.checked)}
+              />
+              Đưa nhật ký triệu chứng &amp; tự đo tại nhà (mao mạch) vào báo cáo ({statusEntriesInRange.length} bản ghi
+              {homeGlucoseCountInRange > 0 ? ` · ${homeGlucoseCountInRange} lần đo đường huyết` : ''})
+            </label>
+          )}
+          {doctorModalTab === 'sheet' && latestHospitalLab && (
+            <section className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-3 space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h4 className="text-xs font-black uppercase text-indigo-950">
+                  Kết quả xét nghiệm tại cơ sở y tế (Máu tĩnh mạch)
+                </h4>
+                <span className="rounded bg-indigo-100 px-2 py-0.5 text-[11px] font-extrabold text-indigo-900">
+                  Viện · {fmtDateShort(latestHospitalLab.date)}
+                  {latestHospitalLab.facility ? ` · ${latestHospitalLab.facility}` : ''}
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs font-semibold text-slate-800">
+                {typeof latestHospitalLab.glucose === 'number' && (() => {
+                  const unit: HealthStatusGlucoseUnit = latestHospitalLab.glucoseUnit || (latestHospitalLab.glucose > 25 ? 'mg/dL' : 'mmol/L');
+                  return <span><strong>Glucose tĩnh mạch:</strong> {formatGlucoseReading(latestHospitalLab.glucose, unit)}</span>;
+                })()}
+                {typeof latestHospitalLab.hba1c === 'number' && <span><strong>HbA1c:</strong> {latestHospitalLab.hba1c}%</span>}
+                {typeof latestHospitalLab.uricAcid === 'number' && <span><strong>Acid Uric:</strong> {latestHospitalLab.uricAcid} µmol/L</span>}
+                {typeof latestHospitalLab.creatinine === 'number' && <span><strong>Creatinine:</strong> {latestHospitalLab.creatinine} µmol/L</span>}
+                {(typeof latestHospitalLab.ast === 'number' || typeof latestHospitalLab.alt === 'number') && (
+                  <span><strong>AST/ALT:</strong> {latestHospitalLab.ast ?? '-'}/{latestHospitalLab.alt ?? '-'} U/L</span>
+                )}
+                {typeof latestHospitalLab.ldlC === 'number' && (
+                  <span><strong>LDL-C:</strong> {latestHospitalLab.ldlC} {latestHospitalLab.lipidUnit || 'mmol/L'}</span>
+                )}
+              </div>
+            </section>
+          )}
+          {includeHealthStatus && statusEntriesInRange.length > 0 && doctorModalTab === 'sheet' && (
+            <section className="rounded-xl border border-teal-200 bg-teal-50/40 p-3 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h4 className="text-xs font-black uppercase text-teal-950">
+                  Nhật ký triệu chứng &amp; Tự đo tại nhà (Máu mao mạch · tách riêng xét nghiệm viện)
+                </h4>
+                <span className="rounded bg-teal-100 px-2 py-0.5 text-[11px] font-extrabold text-teal-900">
+                  Tự ghi nhận tại nhà
+                </span>
+              </div>
+              <ul className="space-y-1.5 text-xs sm:text-sm text-slate-800">
+                {statusEntriesInRange.map((se) => (
+                  <li key={se.id} className="rounded-lg border border-slate-200 bg-white p-2 space-y-0.5">
+                    <div className="flex flex-wrap items-center gap-1.5 font-bold text-slate-700">
+                      <span>{fmtDateShort(se.date)} {se.time}</span>
+                      {se.glucose !== undefined && se.glucoseUnit && (
+                        <span className={`rounded px-1.5 py-0.5 text-[11px] font-extrabold ${isLowSelfMeasuredGlucose(se.glucose, se.glucoseUnit) ? 'bg-rose-100 text-rose-900' : 'bg-teal-100 text-teal-900'}`}>
+                          ĐH mao mạch: {formatGlucoseReading(se.glucose, se.glucoseUnit)}
+                          {se.glucoseContext ? ` · ${HEALTH_STATUS_GLUCOSE_CONTEXTS[se.glucoseContext]}` : ''}
+                          {se.glucoseSource ? ` (${HEALTH_STATUS_GLUCOSE_SOURCES[se.glucoseSource]})` : ''}
+                        </span>
+                      )}
+                      {se.pulse !== undefined && <span className="text-xs text-slate-600">· Mạch {se.pulse} l/p</span>}
+                    </div>
+                    {(se.tags.length > 0 || se.lastMealTime || se.coffeeTime || se.note.trim()) && (
+                      <p className="text-xs text-slate-700">
+                        {[
+                          se.tags.join(', '),
+                          se.lastMealTime ? `Ăn gần nhất ${se.lastMealTime}` : '',
+                          se.coffeeTime ? `Cà phê ${se.coffeeTime}` : '',
+                          se.note.trim(),
+                        ].filter(Boolean).join(' · ')}
+                      </p>
+                    )}
+                    {se.followUps && se.followUps.length > 0 && (
+                      <ul className="list-disc pl-4 text-xs text-slate-700">
+                        {se.followUps.map((fu) => <li key={fu.id}>{formatFollowUpSummary(fu)}</li>)}
+                      </ul>
+                    )}
+                  </li>
+                ))}
               </ul>
             </section>
           )}

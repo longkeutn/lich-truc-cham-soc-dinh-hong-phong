@@ -15,6 +15,19 @@ import {
 } from '@/lib/config';
 import { isRoutineActiveOnDate } from '@/lib/medicalVisitUtils';
 import {
+  describeHealthStatus,
+  extractHomeGlucosePoints,
+  formatFollowUpSummary,
+  formatGlucoseNumber,
+  formatGlucoseReading,
+  HEALTH_STATUS_GLUCOSE_CONTEXTS,
+  HEALTH_STATUS_GLUCOSE_SOURCES,
+  HEALTH_STATUS_PULSE_SOURCES,
+  isLowSelfMeasuredGlucose,
+  type HealthStatusEntry,
+  type HealthStatusGlucoseUnit,
+} from '@/lib/healthStatusJournal';
+import {
   ALL_SLOTS,
   periodLabel,
   fmtDateShort,
@@ -35,6 +48,7 @@ export interface DoctorReportParams {
   careRoutines: CareRoutine[];
   labResults?: LabResultEntry[];
   statusLines?: string[];
+  statusEntries?: HealthStatusEntry[];
   summaryStats: VitalsSummaryStats;
   complianceStats: VitalsComplianceStats;
 }
@@ -83,6 +97,8 @@ function summarizeLabsForDoctor(labResults: LabResultEntry[] = []): {
   polypSeries: string[];
   latestUltrasoundSummary: string[];
   latestBiochemSummary: string[];
+  latestLabDate?: string;
+  latestLabFacility?: string;
 } {
   const clinical = [...labResults]
     .filter((r) => !r.recordKind || r.recordKind === 'lab')
@@ -111,8 +127,17 @@ function summarizeLabsForDoctor(labResults: LabResultEntry[] = []): {
 
   const latestLab = clinical[0];
   const latestBiochemSummary: string[] = [];
+  let latestLabDate: string | undefined;
+  let latestLabFacility: string | undefined;
   if (latestLab) {
+    latestLabDate = fmtDateFull(latestLab.date);
+    latestLabFacility = latestLab.facility;
     const dStr = fmtDateShort(latestLab.date);
+    if (typeof latestLab.glucose === 'number') {
+      const gUnit: HealthStatusGlucoseUnit = latestLab.glucoseUnit || (latestLab.glucose > 25 ? 'mg/dL' : 'mmol/L');
+      latestBiochemSummary.push(`Glucose tĩnh mạch (Viện): ${formatGlucoseReading(latestLab.glucose, gUnit)} (${dStr})`);
+    }
+    if (typeof latestLab.hba1c === 'number') latestBiochemSummary.push(`HbA1c: ${latestLab.hba1c}%`);
     if (typeof latestLab.uricAcid === 'number') latestBiochemSummary.push(`Acid Uric: ${latestLab.uricAcid} µmol/L (${dStr})`);
     if (typeof latestLab.ggt === 'number') latestBiochemSummary.push(`GGT: ${latestLab.ggt} U/L`);
     if (typeof latestLab.ast === 'number' || typeof latestLab.alt === 'number') {
@@ -122,11 +147,31 @@ function summarizeLabsForDoctor(labResults: LabResultEntry[] = []): {
     if (typeof latestLab.egfr === 'number') latestBiochemSummary.push(`eGFR: ${latestLab.egfr} mL/phút`);
     if (typeof latestLab.ldlC === 'number') latestBiochemSummary.push(`LDL-C: ${latestLab.ldlC} ${latestLab.lipidUnit || 'mmol/L'}`);
     if (typeof latestLab.triglyceride === 'number') latestBiochemSummary.push(`Triglyceride: ${latestLab.triglyceride} ${latestLab.lipidUnit || 'mmol/L'}`);
-    if (typeof latestLab.glucose === 'number') latestBiochemSummary.push(`Glucose: ${latestLab.glucose} ${latestLab.glucoseUnit || 'mmol/L'}`);
-    if (typeof latestLab.hba1c === 'number') latestBiochemSummary.push(`HbA1c: ${latestLab.hba1c}%`);
   }
 
-  return { polypSeries, latestUltrasoundSummary, latestBiochemSummary };
+  return { polypSeries, latestUltrasoundSummary, latestBiochemSummary, latestLabDate, latestLabFacility };
+}
+
+function summarizeHomeGlucoseForReport(entries: HealthStatusEntry[] = []): {
+  count: number;
+  minMmol: number;
+  maxMmol: number;
+  lowCount: number;
+  sources: string[];
+} | null {
+  const points = extractHomeGlucosePoints(entries);
+  if (points.length === 0) return null;
+  const mmols = points.map((p) => p.mmol);
+  const sources = Array.from(
+    new Set(points.map((p) => (p.source ? HEALTH_STATUS_GLUCOSE_SOURCES[p.source] : '')).filter(Boolean))
+  );
+  return {
+    count: points.length,
+    minMmol: Math.min(...mmols),
+    maxMmol: Math.max(...mmols),
+    lowCount: points.filter((p) => p.isLow).length,
+    sources,
+  };
 }
 
 export function escapeHtml(raw: unknown): string {
@@ -371,10 +416,6 @@ export function buildDoctorSummaryText(params: DoctorReportParams): string {
     if (triggers.gallbladderPainCount > 0) lines.push(`• Đau tức hạ sườn phải (Túi mật): ${triggers.gallbladderPainCount} lần`);
   }
 
-  if (params.statusLines?.length) {
-    lines.push('--------------------', 'TRẠNG THÁI CƠ THỂ TỰ GHI NHẬN:');
-    for (const line of params.statusLines) lines.push(`• ${line}`);
-  }
   const labSummary = summarizeLabsForDoctor(labResults);
   if (
     labSummary.polypSeries.length > 0 ||
@@ -382,7 +423,11 @@ export function buildDoctorSummaryText(params: DoctorReportParams): string {
     labSummary.latestBiochemSummary.length > 0
   ) {
     lines.push('--------------------');
-    lines.push('5️⃣ XÉT NGHIỆM HÓA SINH & SIÊU ÂM POLYP GẦN NHẤT:');
+    lines.push(
+      `5️⃣ KẾT QUẢ XÉT NGHIỆM TẠI CƠ SỞ Y TẾ (MÁU TĨNH MẠCH${
+        labSummary.latestLabDate ? ` · ${labSummary.latestLabDate}` : ''
+      }${labSummary.latestLabFacility ? ` · ${labSummary.latestLabFacility}` : ''}):`
+    );
     if (labSummary.polypSeries.length > 0) {
       lines.push(`• Diễn biến kích thước Polyp túi mật: ${labSummary.polypSeries.join(' -> ')}`);
     }
@@ -390,8 +435,28 @@ export function buildDoctorSummaryText(params: DoctorReportParams): string {
       lines.push(`• Siêu âm gần nhất: ${labSummary.latestUltrasoundSummary.join(' | ')}`);
     }
     if (labSummary.latestBiochemSummary.length > 0) {
-      lines.push(`• Sinh hóa gần nhất: ${labSummary.latestBiochemSummary.join(' · ')}`);
+      lines.push(`• Sinh hóa tại viện: ${labSummary.latestBiochemSummary.join(' · ')}`);
     }
+  }
+
+  const sortedStatusEntries = [...(params.statusEntries ?? [])].sort(compareVitalsDesc);
+  const homeGlucoseSummary = summarizeHomeGlucoseForReport(sortedStatusEntries);
+  if (sortedStatusEntries.length > 0) {
+    lines.push('--------------------');
+    lines.push('📌 NHẬT KÝ TRIỆU CHỨNG & TỰ ĐO TẠI NHÀ (MÁU MAO MẠCH - TÁCH BIỆT XÉT NGHIỆM VIỆN):');
+    if (homeGlucoseSummary) {
+      lines.push(
+        `• Tổng hợp đường huyết tự đo mao mạch: ${homeGlucoseSummary.count} lần đo (${formatGlucoseNumber(homeGlucoseSummary.minMmol, 'mmol/L')} - ${formatGlucoseNumber(homeGlucoseSummary.maxMmol, 'mmol/L')} mmol/L${
+          homeGlucoseSummary.lowCount > 0 ? `; có ${homeGlucoseSummary.lowCount} lần < 3,9 mmol/L` : ''
+        }${homeGlucoseSummary.sources.length > 0 ? `; thiết bị: ${homeGlucoseSummary.sources.join(', ')}` : ''})`
+      );
+    }
+    for (const se of sortedStatusEntries) {
+      lines.push(`• ${fmtDateShort(se.date)} ${se.time} · ${describeHealthStatus(se)}`);
+    }
+  } else if (params.statusLines?.length) {
+    lines.push('--------------------', '📌 NHẬT KÝ TRIỆU CHỨNG & TỰ ĐO TẠI NHÀ (MÁU MAO MẠCH):');
+    for (const line of params.statusLines) lines.push(`• ${line}`);
   }
 
   const notedEntriesInPeriod = [...periodEntries]
@@ -525,21 +590,16 @@ export function openPrintDoctorReportWindow(
 
   const lifestyleAndLabsHtml =
     hasTriggersPrint || hasLabSummaryPrint
-      ? `<h3>III. Sinh hoạt, Yếu tố kích hoạt &amp; Kết quả Xét nghiệm / Siêu âm Polyp</h3>
+      ? `<h3>III. Kết quả Xét nghiệm tại Cơ sở Y tế (Máu tĩnh mạch) &amp; Sinh hoạt</h3>
          <div class="context-box">
            ${
-             hasTriggersPrint
-               ? `<div><strong>• Tần suất ghi nhận trong kỳ:</strong> ${[
-                   triggers.sportCount > 0 ? `Tennis/Đạp xe: ${triggers.sportCount} lần` : '',
-                   triggers.alcoholCount > 0 ? `Rượu/bia: ${triggers.alcoholCount} lần` : '',
-                   triggers.smokingCount > 0 ? `Thuốc lá: ${triggers.smokingCount} lần` : '',
-                   triggers.goutFlareCount > 0 ? `Đau/sưng Gout: ${triggers.goutFlareCount} lần` : '',
-                   triggers.ibsPainCount > 0 ? `Đau bụng IBS: ${triggers.ibsPainCount} lần` : '',
-                   triggers.gallbladderPainCount > 0 ? `Tức hạ sườn phải: ${triggers.gallbladderPainCount} lần` : '',
-                 ]
-                   .filter(Boolean)
-                   .map(escapeHtml)
-                   .join(' · ')}</div>`
+             labSummary.latestLabDate || labSummary.latestLabFacility
+               ? `<div><strong>• Nguồn xét nghiệm viện:</strong> ${escapeHtml([labSummary.latestLabDate, labSummary.latestLabFacility].filter(Boolean).join(' · '))} <em>(Máu tĩnh mạch / Phòng xét nghiệm)</em></div>`
+               : ''
+           }
+           ${
+             labSummary.latestBiochemSummary.length > 0
+               ? `<div><strong>• Sinh hóa tại viện:</strong> ${escapeHtml(labSummary.latestBiochemSummary.join(' · '))}</div>`
                : ''
            }
            ${
@@ -553,11 +613,86 @@ export function openPrintDoctorReportWindow(
                : ''
            }
            ${
-             labSummary.latestBiochemSummary.length > 0
-               ? `<div><strong>• Sinh hóa gần nhất:</strong> ${escapeHtml(labSummary.latestBiochemSummary.join(' · '))}</div>`
+             hasTriggersPrint
+               ? `<div><strong>• Yếu tố sinh hoạt ghi nhận khi đo HA:</strong> ${[
+                   triggers.sportCount > 0 ? `Tennis/Đạp xe: ${triggers.sportCount} lần` : '',
+                   triggers.alcoholCount > 0 ? `Rượu/bia: ${triggers.alcoholCount} lần` : '',
+                   triggers.smokingCount > 0 ? `Thuốc lá: ${triggers.smokingCount} lần` : '',
+                   triggers.goutFlareCount > 0 ? `Đau/sưng Gout: ${triggers.goutFlareCount} lần` : '',
+                   triggers.ibsPainCount > 0 ? `Đau bụng IBS: ${triggers.ibsPainCount} lần` : '',
+                   triggers.gallbladderPainCount > 0 ? `Tức hạ sườn phải: ${triggers.gallbladderPainCount} lần` : '',
+                 ]
+                   .filter(Boolean)
+                   .map(escapeHtml)
+                   .join(' · ')}</div>`
                : ''
            }
          </div>`
+      : '';
+
+  const sortedStatusPrint = [...(params.statusEntries ?? [])].sort(compareVitalsDesc);
+  const homeGlucosePrintSummary = summarizeHomeGlucoseForReport(sortedStatusPrint);
+  const statusSectionHtml = sortedStatusPrint.length > 0
+    ? `<h3>Nhật ký Triệu chứng &amp; Tự đo tại nhà (Máu mao mạch - tách biệt xét nghiệm viện)</h3>
+       ${
+         homeGlucosePrintSummary
+           ? `<div class="context-box" style="background:#f8fafc;border-color:#cbd5e1;">
+                <strong>• Tổng hợp đường huyết tự đo mao mạch:</strong> ${homeGlucosePrintSummary.count} lần đo
+                (${escapeHtml(formatGlucoseNumber(homeGlucosePrintSummary.minMmol, 'mmol/L'))} - ${escapeHtml(formatGlucoseNumber(homeGlucosePrintSummary.maxMmol, 'mmol/L'))} mmol/L${
+                  homeGlucosePrintSummary.lowCount > 0 ? ` · <strong style="color:#b91c1c;">${homeGlucosePrintSummary.lowCount} lần &lt; 3,9 mmol/L</strong>` : ''
+                }${homeGlucosePrintSummary.sources.length > 0 ? ` · Thiết bị: ${escapeHtml(homeGlucosePrintSummary.sources.join(', '))}` : ''}).
+                <em>Số đo mao mạch tại nhà dùng đối chiếu triệu chứng, không thay thế xét nghiệm tĩnh mạch.</em>
+              </div>`
+           : ''
+       }
+       <table>
+         <thead>
+           <tr>
+             <th>Ngày &amp; Giờ</th>
+             <th>Triệu chứng &amp; Bối cảnh</th>
+             <th>Tự đo tại nhà (Mao mạch / Mạch)</th>
+             <th>Đo lại &amp; Diễn biến</th>
+           </tr>
+         </thead>
+         <tbody>
+           ${sortedStatusPrint.map((se) => {
+             const symptomCol = [
+               se.tags.join(', '),
+               se.lastMealTime ? `Ăn gần nhất: ${se.lastMealTime}` : '',
+               se.coffeeTime ? `Cà phê: ${se.coffeeTime}` : '',
+               se.note.trim(),
+             ].filter(Boolean).map(escapeHtml).join('<br/>') || '-';
+             const readingParts: string[] = [];
+             if (se.glucose !== undefined && se.glucoseUnit) {
+               const lowStyle = isLowSelfMeasuredGlucose(se.glucose, se.glucoseUnit) ? ' style="color:#b91c1c;"' : '';
+               const ctx = se.glucoseContext ? ` · ${HEALTH_STATUS_GLUCOSE_CONTEXTS[se.glucoseContext]}` : '';
+               const src = se.glucoseSource ? ` (${HEALTH_STATUS_GLUCOSE_SOURCES[se.glucoseSource]})` : '';
+               readingParts.push(`<strong${lowStyle}>ĐH: ${escapeHtml(formatGlucoseReading(se.glucose, se.glucoseUnit))}</strong>${escapeHtml(ctx + src)}`);
+             }
+             if (se.pulse !== undefined) {
+               const pSrc = se.pulseSource ? ` (${HEALTH_STATUS_PULSE_SOURCES[se.pulseSource]})` : '';
+               readingParts.push(`Mạch: <strong>${se.pulse} l/p</strong>${escapeHtml(pSrc)}`);
+             }
+             if (se.temperature !== undefined) {
+               readingParts.push(`Nhiệt độ: ${escapeHtml(se.temperature)} °C`);
+             }
+             const followUpParts = [
+               ...(se.followUps ?? []).map(formatFollowUpSummary),
+               se.followUpPulse !== undefined
+                 ? `Mạch đo lại ${se.followUpPulse} l/p${se.followUpAfterMinutes ? ` sau ${se.followUpAfterMinutes} phút` : ''}`
+                 : '',
+             ].filter(Boolean).map(escapeHtml).join('<br/>') || '-';
+             return `<tr>
+               <td>${escapeHtml(fmtDateShort(se.date))} ${escapeHtml(se.time)}</td>
+               <td>${symptomCol}</td>
+               <td>${readingParts.join('<br/>') || '-'}</td>
+               <td>${followUpParts}</td>
+             </tr>`;
+           }).join('')}
+         </tbody>
+       </table>`
+    : params.statusLines?.length
+      ? `<h3>Nhật ký Triệu chứng &amp; Tự đo tại nhà (Tự ghi nhận)</h3><ul>${params.statusLines.map(line => `<li>${escapeHtml(line)}</li>`).join('')}</ul>`
       : '';
 
   const html = `<!DOCTYPE html>
@@ -699,9 +834,7 @@ export function openPrintDoctorReportWindow(
     </div>
   </div>
   ${lifestyleAndLabsHtml}
-  ${params.statusLines?.length
-    ? `<h3>Trạng thái cơ thể tự ghi nhận</h3><ul>${params.statusLines.map(line => `<li>${escapeHtml(line)}</li>`).join('')}</ul>`
-    : ''}
+  ${statusSectionHtml}
   <h3>${hasTriggersPrint || hasLabSummaryPrint ? 'IV' : 'III'}. Bảng nhật ký chi tiết các lần đo (${Math.min(periodEntries.length, 35)} lần đo gần nhất trong kỳ)</h3>
   <table>
     <thead><tr><th>Ngày &amp; Giờ</th><th>Buổi</th><th>Huyết áp (mmHg)</th><th>Mạch (l/p)</th><th>MAP / PP</th><th>Đánh giá &amp; Ghi chú triệu chứng</th></tr></thead>

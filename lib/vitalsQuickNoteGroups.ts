@@ -24,6 +24,10 @@ const HEART_TAGS: VitalsQuickNoteTag[] = [
 ];
 
 const HEALTH_TAGS: VitalsQuickNoteTag[] = [
+  symptom('shaky_weak', 'Bủn rủn', 'warn'),
+  symptom('hand_tremor', 'Run tay', 'warn'),
+  symptom('sweating', 'Vã mồ hôi', 'warn'),
+  symptom('hungry_pang', 'Đói cồn cào', 'warn'),
   { id: 'fever', value: 'Sốt', label: 'Sốt', tone: 'warn' },
   { id: 'cough', value: 'Ho / sổ mũi', label: 'Ho / sổ mũi', tone: 'neutral' },
   { id: 'nausea', value: 'Buồn nôn', label: 'Buồn nôn', tone: 'neutral' },
@@ -185,9 +189,13 @@ export function getVitalsQuickNoteGroups(
 }
 
 export function getPriorityQuickNoteTags(
-  groups: VitalsQuickNoteGroup[], profileType: HealthProfileType, profileId?: string,
+  groups: VitalsQuickNoteGroup[],
+  profileType: HealthProfileType,
+  profileId?: string,
+  mode: QuickNoteMode = 'measurement',
 ): VitalsQuickNoteTag[] {
   const tags = groups.flatMap(group => group.tags);
+  const isLongObservation = mode === 'observation' && IS_YOUNG_FAMILY_MODE && profileId === 'father' && profileType === 'general_health';
   const preferred = profileType === 'post_stroke_cranioplasty'
     ? ['awake_as_usual', 'headache_worse', 'unusual_drowsiness', 'surgical_site_change', 'movement_as_usual']
     : profileType === 'thyroid_post_op'
@@ -196,9 +204,12 @@ export function getPriorityQuickNoteTags(
         ? ['child_playing', 'child_cough_nose', 'child_warm', 'child_drinking_less', 'child_vomiting']
         : IS_YOUNG_FAMILY_MODE && profileId === 'mother'
           ? LAN_ANH_TAGS.map(tag => tag.id)
-          : IS_YOUNG_FAMILY_MODE && profileId === 'father'
-            ? ['fast_heartbeat_feeling', 'palpitations', 'dyspnea_exertion', 'low_back_pain', 'allergy_sneeze']
-            : ['palpitations', 'gen_dizzy', 'gen_gout_flare', 'gen_ibs_pain', 'gen_gallbladder_pain'];
+          : isLongObservation
+            ? ['fast_heartbeat_feeling', 'palpitations', 'shaky_weak', 'hand_tremor', 'sweating', 'low_back_pain']
+            : IS_YOUNG_FAMILY_MODE && profileId === 'father'
+              ? ['fast_heartbeat_feeling', 'palpitations', 'dyspnea_exertion', 'low_back_pain', 'allergy_sneeze']
+              : ['palpitations', 'gen_dizzy', 'gen_gout_flare', 'gen_ibs_pain', 'gen_gallbladder_pain'];
   const priority = preferred.flatMap(id => tags.find(tag => tag.id === id) ?? []);
-  return [...priority, ...tags.filter(tag => !priority.includes(tag))].slice(0, 5);
+  const maxCount = isLongObservation ? 6 : 5;
+  return [...priority, ...tags.filter(tag => !priority.includes(tag))].slice(0, maxCount);
 }

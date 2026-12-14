@@ -39,7 +39,7 @@ export function VitalsSymptomSelector({
     .flatMap((group) => group.tags)
     .filter((tag) => selectedValues ? selectedValues.includes(tag.value) : isQuickNoteTagSelected(note, tag.value));
   const activeTipTags = mode === 'measurement' ? selectedTags.filter((tag) => tag.clinicalTip) : [];
-  const priorityTags = getPriorityQuickNoteTags(groups, profileType, profileId);
+  const priorityTags = getPriorityQuickNoteTags(groups, profileType, profileId, mode);
   const hasTabs = groups.length > 1;
   const toggleTag = (tag: VitalsQuickNoteTag) => {
     if (onToggleValue) onToggleValue(tag.value);
