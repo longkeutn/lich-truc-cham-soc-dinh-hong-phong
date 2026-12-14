@@ -94,6 +94,8 @@ function CareSchedulePageInner() {
     profileType: profilesMgr.activeProfile.profileType,
     patientName: profilesMgr.patientDisplayName,
     recordedBy: profilesMgr.recorderName,
+    members: sync.members,
+    onChangeRecordedBy: profilesMgr.handleChangeRecorder,
   };
 
   const crud = useCareCrudHandlers({
@@ -241,6 +243,7 @@ function CareSchedulePageInner() {
               lastEntry={profilesMgr.lastVitalsEntry}
               bpThresholds={profilesMgr.profileBpThresholds}
               defaultRecorder={profilesMgr.recorderName}
+              onChangeRecorder={profilesMgr.handleChangeRecorder}
               members={sync.members}
               todayStr={sync.todayStr}
               profileType={profilesMgr.activeProfile.profileType}
