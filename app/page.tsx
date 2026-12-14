@@ -329,7 +329,8 @@ function CareSchedulePageInner() {
         {/* TAB 2: XU HƯỚNG */}
         {ui.visitedViews.charts && (
           <TabViewPanel isActive={ui.activeView === 'charts'}>
-            <HealthStatusJournal key={profilesMgr.activeProfile.id} {...statusProfileProps} historyOnly />
+            <HealthStatusJournal key={profilesMgr.activeProfile.id} {...statusProfileProps} historyOnly
+              onOpenReport={() => setDoctorReportOpen(true)} />
             <VitalsChartView
               vitalsLog={profilesMgr.profileVitalsLog}
               bpThresholds={profilesMgr.profileBpThresholds}

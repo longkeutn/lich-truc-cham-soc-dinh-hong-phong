@@ -18,6 +18,7 @@ interface Props {
   patientName: string;
   recordedBy: string;
   historyOnly?: boolean;
+  onOpenReport?: () => void;
 }
 
 function newestFirst(a: HealthStatusEntry, b: HealthStatusEntry) {
@@ -34,7 +35,7 @@ function freshEntry(profileId: string, recordedBy: string): HealthStatusEntry {
   };
 }
 
-export function HealthStatusJournal({ journal, profileId, profileType, patientName, recordedBy, historyOnly }: Props) {
+export function HealthStatusJournal({ journal, profileId, profileType, patientName, recordedBy, historyOnly, onOpenReport }: Props) {
   const id = useId();
   const [entry, setEntry] = useState<HealthStatusEntry>();
   const [detailsOpen, setDetailsOpen] = useState(false);
@@ -108,6 +109,12 @@ export function HealthStatusJournal({ journal, profileId, profileType, patientNa
         <h2 id={`${id}-title`} className="text-sm font-extrabold text-slate-800">
           {historyOnly ? `Lịch sử trạng thái · ${patientName}` : 'Trạng thái cơ thể'}
         </h2>
+        {historyOnly && journal.entries.length > 0 && onOpenReport && (
+          <button type="button" onClick={onOpenReport}
+            className="min-h-11 rounded-xl border border-teal-300 px-3 text-sm font-bold text-teal-900">
+            Phiếu trình bác sĩ
+          </button>
+        )}
         {!historyOnly && !entry && (
           <button type="button" onClick={() => edit()}
             className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-teal-800 px-3 text-sm font-bold text-white hover:bg-teal-900">
