@@ -5,7 +5,10 @@ import dynamic from 'next/dynamic';
 import { AlertTriangle, ShieldCheck, ArrowLeft, RefreshCw } from 'lucide-react';
 import PatientBanner from '@/components/PatientBanner';
 import QuickVitalsForm from '@/components/QuickVitalsForm';
-import { HealthStatusJournal } from '@/components/today-dashboard/HealthStatusJournal';
+import {
+  HealthStatusJournal,
+  type HealthStatusEditRequest,
+} from '@/components/today-dashboard/HealthStatusJournal';
 import DailyRoutineView from '@/components/DailyRoutineView';
 import { AppointmentSection } from '@/components/AppointmentSection';
 import SmartReminderBanner from '@/components/SmartReminderBanner';
@@ -40,6 +43,9 @@ const VitalsChartView = dynamic(
   () => import('@/components/VitalsChartView').then((m) => m.VitalsChartView),
   { loading: () => <MedicalSkeletonLoader variant="full-analytics" label="Đang mở biểu đồ xu hướng huyết áp..." /> }
 );
+const HomeGlucoseTrendSection = dynamic(
+  () => import('@/components/vitals-analytics/HomeGlucoseTrendSection').then((m) => m.HomeGlucoseTrendSection),
+);
 const LabResultsView = dynamic(() => import('@/components/LabResultsView'), {
   loading: () => <MedicalSkeletonLoader variant="lab-grid" label="Đang mở Sổ Xét Nghiệm và Hóa Sinh..." />,
 });
@@ -68,6 +74,7 @@ function CareSchedulePageInner() {
   const [labsInitialSubView, setLabsInitialSubView] = useState<LabSubView | undefined>(undefined);
   const [autoOpenAddVisit, setAutoOpenAddVisit] = useState<boolean>(false);
   const [doctorReportOpen, setDoctorReportOpen] = useState<boolean>(false);
+  const [chartsStatusEditRequest, setChartsStatusEditRequest] = useState<HealthStatusEditRequest | null>(null);
 
   const profilesMgr = useHealthProfileManager({
     patientInfo: sync.patientInfo, setPatientInfo: sync.setPatientInfo,
@@ -328,9 +335,24 @@ function CareSchedulePageInner() {
 
         {/* TAB 2: XU HƯỚNG */}
         {ui.visitedViews.charts && (
-          <TabViewPanel isActive={ui.activeView === 'charts'}>
-            <HealthStatusJournal key={profilesMgr.activeProfile.id} {...statusProfileProps} historyOnly
-              onOpenReport={() => setDoctorReportOpen(true)} />
+          <TabViewPanel isActive={ui.activeView === 'charts'} className="space-y-4">
+            <HealthStatusJournal
+              key={profilesMgr.activeProfile.id}
+              {...statusProfileProps}
+              historyOnly
+              onOpenReport={() => setDoctorReportOpen(true)}
+              editRequest={chartsStatusEditRequest}
+              onEditRequestHandled={() => setChartsStatusEditRequest(null)}
+            />
+            <HomeGlucoseTrendSection
+              entries={healthStatus.entries}
+              labResults={profilesMgr.profileLabResults}
+              patientName={profilesMgr.patientDisplayName}
+              profileType={profilesMgr.activeProfile.profileType}
+              onEditEntry={(targetEntry, addFollowUp) =>
+                setChartsStatusEditRequest({ entry: targetEntry, addFollowUp, nonce: Date.now() })
+              }
+            />
             <VitalsChartView
               vitalsLog={profilesMgr.profileVitalsLog}
               bpThresholds={profilesMgr.profileBpThresholds}

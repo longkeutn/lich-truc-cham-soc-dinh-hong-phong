@@ -216,25 +216,27 @@ export function VitalsAnalyticsContainer({
       <VitalsRoutineBreakdown complianceStats={complianceStats} />
 
       {/* Modal Phiếu tóm tắt trình Bác sĩ (A4 + Zalo) */}
-      <DoctorSummaryExportModal
-        key={profileId}
-        healthStatusEntries={healthStatusEntries}
-        isOpen={showDoctorReportModal}
-        onClose={() => setShowDoctorReportModal(false)}
-        dateRange={dateRange}
-        onChangeDateRange={setDateRange}
-        patientName={patientName}
-        patientDiagnosis={patientDiagnosis}
-        profileType={profileType}
-        bpThresholds={bpThresholds}
-        normalizedVitals={normalizedVitals}
-        filteredLog={filteredLog}
-        careRoutines={careRoutines}
-        labResults={labResults}
-        summaryStats={summaryStats}
-        complianceStats={complianceStats}
-        showToast={showToast}
-      />
+      {showDoctorReportModal && (
+        <DoctorSummaryExportModal
+          key={profileId}
+          healthStatusEntries={healthStatusEntries}
+          isOpen={showDoctorReportModal}
+          onClose={() => setShowDoctorReportModal(false)}
+          dateRange={dateRange}
+          onChangeDateRange={setDateRange}
+          patientName={patientName}
+          patientDiagnosis={patientDiagnosis}
+          profileType={profileType}
+          bpThresholds={bpThresholds}
+          normalizedVitals={normalizedVitals}
+          filteredLog={filteredLog}
+          careRoutines={careRoutines}
+          labResults={labResults}
+          summaryStats={summaryStats}
+          complianceStats={complianceStats}
+          showToast={showToast}
+        />
+      )}
 
       {/* Modal Sửa bản ghi sinh hiệu */}
       <VitalsEditEntryModal
