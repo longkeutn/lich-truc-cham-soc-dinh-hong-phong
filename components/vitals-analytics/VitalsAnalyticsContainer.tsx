@@ -38,6 +38,8 @@ export function VitalsAnalyticsContainer({
   patientName = DEFAULT_MEMBER_NAME,
   patientDiagnosis,
   profileType = 'post_stroke_cranioplasty',
+  profileId,
+  healthStatusEntries,
   showToast,
   onDeleteVitals,
   onSaveVitals,
@@ -215,6 +217,8 @@ export function VitalsAnalyticsContainer({
 
       {/* Modal Phiếu tóm tắt trình Bác sĩ (A4 + Zalo) */}
       <DoctorSummaryExportModal
+        key={profileId}
+        healthStatusEntries={healthStatusEntries}
         isOpen={showDoctorReportModal}
         onClose={() => setShowDoctorReportModal(false)}
         dateRange={dateRange}
@@ -234,6 +238,7 @@ export function VitalsAnalyticsContainer({
 
       {/* Modal Sửa bản ghi sinh hiệu */}
       <VitalsEditEntryModal
+        profileId={profileId}
         entry={editingEntry}
         bpThresholds={bpThresholds}
         patientName={patientName}

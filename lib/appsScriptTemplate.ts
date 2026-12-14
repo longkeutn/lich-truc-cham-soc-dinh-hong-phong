@@ -104,6 +104,7 @@ function doGet(e) {
 
 function doPost(e) {
   const lock = LockService.getScriptLock();
+  let journalRequest = false;
   // Khóa tối đa 10 giây để chống ghi đè đồng thời (Concurrency Lock)
   const hasLock = lock.tryLock(10000);
   if (!hasLock) {
@@ -113,6 +114,8 @@ function doPost(e) {
   try {
     const postData = JSON.parse(e.postData.contents);
     const ss = SpreadsheetApp.getActiveSpreadsheet();
+    journalRequest = postData.action === 'listHealthStatus' || postData.action === 'saveHealthStatus';
+    if (journalRequest) return jsonResponse(handleHealthStatusJournal(ss, postData));
     ensureSheetsSetup(ss);
 
     const action = postData.action;
@@ -259,7 +262,9 @@ function doPost(e) {
   } catch (error) {
     return jsonResponse({ success: false, error: error.toString() });
   } finally {
-    try { CacheService.getScriptCache().remove('CARE_ALL_DATA_V2'); } catch (cacheErr) {}
+    if (!journalRequest) {
+      try { CacheService.getScriptCache().remove('CARE_ALL_DATA_V2'); } catch (cacheErr) {}
+    }
     lock.releaseLock();
   }
 }
@@ -1340,6 +1345,93 @@ function deleteRowById(ss, sheetName, id) {
       return;
     }
   }
+}
+
+
+// Independent journal. An entry without blood pressure never reaches VitalsLog.
+function handleHealthStatusJournal(ss, request) {
+  const saving = request.action === 'saveHealthStatus';
+  const input = request.entry;
+  const profileId = saving ? input && input.profileId : request.profileId;
+  if (typeof profileId !== 'string' || !/^[a-zA-Z0-9_-]{1,100}$/.test(profileId)) {
+    return { success: false, message: 'Hồ sơ không hợp lệ' };
+  }
+
+  let sheet = ss.getSheetByName('HealthStatusJournal');
+  if (!saving) {
+    const entries = [];
+    if (sheet && sheet.getLastRow() > 1) {
+      const rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, 3).getValues();
+      for (const row of rows) {
+        if (row[1] !== profileId) continue;
+        try {
+          const entry = JSON.parse(row[2]);
+          if (entry && entry.profileId === profileId && entry.id === row[0]) entries.push(entry);
+        } catch (_) {
+          // A damaged historical row should not prevent reading other entries.
+        }
+      }
+    }
+    return { success: true, entries: entries };
+  }
+
+  if (!isValidHealthStatusJournalEntry(input)) {
+    return { success: false, message: 'Bản ghi trạng thái không hợp lệ' };
+  }
+  if (!sheet) {
+    sheet = ss.insertSheet('HealthStatusJournal');
+    sheet.getRange(1, 1, 1, 3).setValues([['entry_id', 'profile_id', 'entry_json']]);
+    sheet.setFrozenRows(1);
+  }
+
+  // The caller holds the script lock. A retry with the same id updates the same row.
+  let rowNumber = sheet.getLastRow() + 1;
+  if (rowNumber > 2) {
+    const match = sheet.getRange(2, 1, rowNumber - 2, 1).createTextFinder(input.id).matchEntireCell(true).findNext();
+    if (match) {
+      rowNumber = match.getRow();
+      if (sheet.getRange(rowNumber, 2).getValue() !== profileId) {
+        return { success: false, message: 'Bản ghi thuộc hồ sơ khác' };
+      }
+    }
+  }
+
+  const fields = ['id', 'profileId', 'date', 'time', 'tags', 'note', 'pulse', 'pulseSource',
+    'temperature', 'durationMinutes', 'followUpPulse', 'followUpAfterMinutes', 'recordedBy'];
+  const entry = {};
+  for (const field of fields) {
+    if (input[field] !== undefined) entry[field] = input[field];
+  }
+  sheet.getRange(rowNumber, 1, 1, 3).setValues([[input.id, profileId, JSON.stringify(entry)]]);
+  SpreadsheetApp.flush();
+  return { success: true, entryId: input.id };
+}
+
+function isValidHealthStatusJournalEntry(entry) {
+  function optionalNumber(value, min, max, integer) {
+    return value === undefined || (typeof value === 'number' && Number.isFinite(value) &&
+      value >= min && value <= max && (!integer || Number.isInteger(value)));
+  }
+  if (!entry || typeof entry.id !== 'string' || !/^hs-[a-zA-Z0-9-]{1,80}$/.test(entry.id) ||
+    typeof entry.date !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(entry.date) ||
+    typeof entry.time !== 'string' || !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(entry.time) ||
+    !Array.isArray(entry.tags) || entry.tags.length > 30 ||
+    !entry.tags.every(tag => typeof tag === 'string' && tag.length > 0 && tag.length <= 150) ||
+    typeof entry.note !== 'string' || entry.note.length > 1000 ||
+    typeof entry.recordedBy !== 'string' || entry.recordedBy.length > 100 ||
+    !optionalNumber(entry.pulse, 1, 350, true) ||
+    !optionalNumber(entry.temperature, 20, 50, false) ||
+    !optionalNumber(entry.durationMinutes, 1, 10080, true) ||
+    !optionalNumber(entry.followUpPulse, 1, 350, true) ||
+    !optionalNumber(entry.followUpAfterMinutes, 1, 1440, true) ||
+    (entry.followUpAfterMinutes !== undefined && entry.followUpPulse === undefined) ||
+    (entry.pulseSource !== undefined && (
+      entry.pulse === undefined || !['amazfit', 'omron', 'manual', 'other'].includes(entry.pulseSource)
+    ))) return false;
+  const date = new Date(entry.date + 'T00:00:00Z');
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === entry.date &&
+    Boolean(entry.tags.length || entry.note.trim() || entry.pulse !== undefined ||
+      entry.temperature !== undefined || entry.followUpPulse !== undefined);
 }
 
 function jsonResponse(data) {

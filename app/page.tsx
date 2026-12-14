@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import { AlertTriangle, ShieldCheck, ArrowLeft, RefreshCw } from 'lucide-react';
 import PatientBanner from '@/components/PatientBanner';
 import QuickVitalsForm from '@/components/QuickVitalsForm';
+import { HealthStatusJournal } from '@/components/today-dashboard/HealthStatusJournal';
 import DailyRoutineView from '@/components/DailyRoutineView';
 import { AppointmentSection } from '@/components/AppointmentSection';
 import SmartReminderBanner from '@/components/SmartReminderBanner';
@@ -31,6 +32,7 @@ import {
 import { verifyExpensePinAction, changeExpensePinAction } from '@/lib/actions';
 import { useCareDataSync } from '@/hooks/useCareDataSync';
 import { useHealthProfileManager } from '@/hooks/useHealthProfileManager';
+import { useHealthStatusJournal } from '@/hooks/useHealthStatusJournal';
 import { useCareCrudHandlers } from '@/hooks/useCareCrudHandlers';
 import { useCareUiController } from '@/hooks/useCareUiController';
 
@@ -78,6 +80,14 @@ function CareSchedulePageInner() {
     todayStr: sync.todayStr, setSyncStatus: sync.setSyncStatus,
     showToast: ui.showToast,
   });
+  const healthStatus = useHealthStatusJournal(profilesMgr.activeProfile.id);
+  const statusProfileProps = {
+    journal: healthStatus,
+    profileId: profilesMgr.activeProfile.id,
+    profileType: profilesMgr.activeProfile.profileType,
+    patientName: profilesMgr.patientDisplayName,
+    recordedBy: profilesMgr.recorderName,
+  };
 
   const crud = useCareCrudHandlers({
     activeProfile: profilesMgr.activeProfile,
@@ -216,8 +226,10 @@ function CareSchedulePageInner() {
             onOpenAddProfile={() => ui.openProfileModal('add', null)}
           />
 
+          <HealthStatusJournal key={profilesMgr.activeProfile.id} {...statusProfileProps} />
           <section id="section-vitals" aria-label="Đo huyết áp và sinh hiệu nhanh">
             <QuickVitalsForm
+              key={profilesMgr.activeProfile.id}
               onSave={crud.handleSaveVitals}
               lastEntry={profilesMgr.lastVitalsEntry}
               bpThresholds={profilesMgr.profileBpThresholds}
@@ -225,6 +237,7 @@ function CareSchedulePageInner() {
               members={sync.members}
               todayStr={sync.todayStr}
               profileType={profilesMgr.activeProfile.profileType}
+              profileId={profilesMgr.activeProfile.id}
               patientDisplayName={profilesMgr.patientDisplayName}
             />
           </section>
@@ -316,6 +329,8 @@ function CareSchedulePageInner() {
         {/* TAB 2: XU HƯỚNG */}
         {ui.visitedViews.charts && (
           <TabViewPanel isActive={ui.activeView === 'charts'}>
+            <HealthStatusJournal key={profilesMgr.activeProfile.id} {...statusProfileProps} historyOnly
+              onOpenReport={() => setDoctorReportOpen(true)} />
             <VitalsChartView
               vitalsLog={profilesMgr.profileVitalsLog}
               bpThresholds={profilesMgr.profileBpThresholds}
@@ -327,6 +342,8 @@ function CareSchedulePageInner() {
               patientName={profilesMgr.profilePatientInfo.name}
               patientDiagnosis={profilesMgr.profilePatientInfo.diagnosis}
               profileType={profilesMgr.activeProfile.profileType}
+              profileId={profilesMgr.activeProfile.id}
+              healthStatusEntries={healthStatus.entries}
               showToast={ui.showToast}
               onDeleteVitals={crud.handleDeleteVitals}
               onSaveVitals={crud.handleSaveVitals}
@@ -451,6 +468,8 @@ function CareSchedulePageInner() {
 
       {doctorReportOpen && (
         <StandaloneDoctorReportModal
+          key={profilesMgr.activeProfile.id}
+          healthStatusEntries={healthStatus.entries}
           isOpen={doctorReportOpen}
           onClose={() => setDoctorReportOpen(false)}
           vitalsLog={profilesMgr.profileVitalsLog}

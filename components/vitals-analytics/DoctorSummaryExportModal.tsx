@@ -23,10 +23,12 @@ import {
   getVietnamDateStr,
 } from '@/lib/config';
 import { isRoutineActiveOnDate } from '@/lib/medicalVisitUtils';
+import { describeHealthStatus, type HealthStatusEntry } from '@/lib/healthStatusJournal';
 import {
   ALL_SLOTS,
   DATE_RANGE_OPTIONS,
   fmtDateShort,
+  daysAgo,
   periodLabel,
   type DateRange,
   type VitalsSummaryStats,
@@ -50,6 +52,7 @@ interface DoctorSummaryExportModalProps {
   filteredLog: VitalsLogEntry[];
   careRoutines: CareRoutine[];
   labResults?: LabResultEntry[];
+  healthStatusEntries?: HealthStatusEntry[];
   summaryStats: VitalsSummaryStats;
   complianceStats: VitalsComplianceStats;
   showToast?: (msg: string, type?: 'info' | 'success' | 'warn') => void;
@@ -68,12 +71,21 @@ export function DoctorSummaryExportModal({
   filteredLog,
   careRoutines,
   labResults = [],
+  healthStatusEntries,
   summaryStats,
   complianceStats,
   showToast,
 }: DoctorSummaryExportModalProps) {
   const [doctorModalTab, setDoctorModalTab] = useState<'sheet' | 'zalo'>('sheet');
   const [copiedSummary, setCopiedSummary] = useState(false);
+  const [includeHealthStatus, setIncludeHealthStatus] = useState(false);
+  const statusLines = useMemo(() => {
+    const days = { today: 0, '3d': 2, '7d': 6, '14d': 13, '30d': 29 };
+    const cutoff = dateRange === 'all' ? '' : daysAgo(days[dateRange]);
+    return (healthStatusEntries ?? []).filter(entry => entry.date >= cutoff)
+      .sort(compareVitalsDesc)
+      .map(entry => `${fmtDateShort(entry.date)} ${entry.time} · ${describeHealthStatus(entry)}`);
+  }, [healthStatusEntries, dateRange]);
 
   const reportParams = useMemo(
     () => ({
@@ -86,6 +98,7 @@ export function DoctorSummaryExportModal({
       filteredLog,
       careRoutines,
       labResults,
+      statusLines: includeHealthStatus ? statusLines : [],
       summaryStats,
       complianceStats,
     }),
@@ -99,6 +112,8 @@ export function DoctorSummaryExportModal({
       filteredLog,
       careRoutines,
       labResults,
+      includeHealthStatus,
+      statusLines,
       summaryStats,
       complianceStats,
     ]
@@ -207,6 +222,19 @@ export function DoctorSummaryExportModal({
 
         {/* Body */}
         <div className="p-4 sm:p-6 overflow-y-auto space-y-4 flex-1">
+          {statusLines.length > 0 && <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
+            <input type="checkbox" checked={includeHealthStatus}
+              onChange={event => setIncludeHealthStatus(event.target.checked)} />
+            Đưa nhật ký trạng thái vào báo cáo ({statusLines.length})
+          </label>}
+          {includeHealthStatus && statusLines.length > 0 && doctorModalTab === 'sheet' && (
+            <section className="rounded-xl border border-slate-200 p-3">
+              <h4 className="text-sm font-bold">Trạng thái cơ thể tự ghi nhận</h4>
+              <ul className="list-disc pl-5 text-sm">
+                {statusLines.map((line, index) => <li key={index}>{line}</li>)}
+              </ul>
+            </section>
+          )}
           {doctorModalTab === 'sheet' ? (
             <>
               {(summaryStats.slowPulseCount > 0 ||
