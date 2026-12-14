@@ -21,7 +21,7 @@ import {
   type HealthStatusGlucoseUnit,
   type HealthStatusPulseSource,
 } from '@/lib/healthStatusJournal';
-import type { HealthProfileType } from '@/lib/types';
+import type { FamilyMember, HealthProfileType } from '@/lib/types';
 import type { HealthStatusJournal as Journal } from '@/hooks/useHealthStatusJournal';
 import { VitalsSymptomSelector } from './VitalsSymptomSelector';
 
@@ -37,6 +37,8 @@ interface Props {
   profileType: HealthProfileType;
   patientName: string;
   recordedBy: string;
+  members?: FamilyMember[];
+  onChangeRecordedBy?: (name: string) => void;
   historyOnly?: boolean;
   onOpenReport?: () => void;
   editRequest?: HealthStatusEditRequest | null;
@@ -121,6 +123,8 @@ export function HealthStatusJournal({
   profileType,
   patientName,
   recordedBy,
+  members = [],
+  onChangeRecordedBy,
   historyOnly,
   onOpenReport,
   editRequest,
@@ -128,6 +132,7 @@ export function HealthStatusJournal({
 }: Props) {
   const id = useId();
   const [entry, setEntry] = useState<HealthStatusEntry>();
+  const [isEditingExisting, setIsEditingExisting] = useState(false);
   const [glucoseUnitDraft, setGlucoseUnitDraft] = useState<HealthStatusGlucoseUnit>('mmol/L');
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string }>();
@@ -161,9 +166,16 @@ export function HealthStatusJournal({
         initial.followUpPulse !== undefined
       )
     ));
+    setIsEditingExisting(Boolean(initial));
     setEntry(base);
     if (initial) headingRef.current?.scrollIntoView?.({ block: 'start' });
   };
+
+  useEffect(() => {
+    if (!isEditingExisting) {
+      setEntry(current => current ? { ...current, recordedBy } : current);
+    }
+  }, [recordedBy, isEditingExisting]);
 
   useEffect(() => {
     if (!editRequest) return;
@@ -276,7 +288,33 @@ export function HealthStatusJournal({
 
       {entry && (
         <form className="space-y-3" onSubmit={submit}>
-          <p className="text-sm font-semibold text-slate-700">Đang ghi cho {patientName}</p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm font-semibold text-slate-700">Đang ghi cho {patientName}</p>
+            <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+              <span>Người ghi:</span>
+              {members.length > 0 ? (
+                <select
+                  aria-label="Chọn người ghi trạng thái"
+                  className="min-h-9 rounded-lg border border-slate-300 bg-white px-2 text-xs font-bold text-slate-800"
+                  value={entry.recordedBy}
+                  onChange={event => {
+                    const nextRecorder = event.target.value;
+                    update({ recordedBy: nextRecorder });
+                    onChangeRecordedBy?.(nextRecorder);
+                  }}
+                >
+                  {!members.some(m => m.name === entry.recordedBy) && entry.recordedBy && (
+                    <option value={entry.recordedBy}>{entry.recordedBy}</option>
+                  )}
+                  {members.map(m => (
+                    <option key={m.id} value={m.name}>{m.name} ({m.relation})</option>
+                  ))}
+                </select>
+              ) : (
+                <span className="font-bold text-slate-900">{entry.recordedBy}</span>
+              )}
+            </label>
+          </div>
           <fieldset disabled={isSaving} className="space-y-3">
             <VitalsSymptomSelector profileType={profileType} profileId={profileId} mode="observation"
               key={entry.id} selectedValues={entry.tags}

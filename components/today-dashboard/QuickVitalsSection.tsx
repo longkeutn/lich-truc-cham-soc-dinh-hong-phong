@@ -33,6 +33,7 @@ export interface QuickVitalsFormProps {
   lastEntry?: VitalsLogEntry | null;
   bpThresholds?: BpThresholds;
   defaultRecorder?: string;
+  onChangeRecorder?: (name: string) => void;
   members?: FamilyMember[];
   todayStr?: string;
   profileType?: HealthProfileType;
@@ -82,6 +83,7 @@ export function QuickVitalsSection({
   lastEntry,
   bpThresholds,
   defaultRecorder,
+  onChangeRecorder,
   members,
   todayStr: todayStrProp,
   profileType = 'post_stroke_cranioplasty',
@@ -91,13 +93,6 @@ export function QuickVitalsSection({
   const thresholds = bpThresholds || DEFAULT_BP_THRESHOLDS;
   const familyList = members || [];
   const [recorder, setRecorder] = useState<string>(defaultRecorder || DEFAULT_RECORDER);
-  const [hasUserSelectedRecorder, setHasUserSelectedRecorder] = useState<boolean>(false);
-
-  useEffect(() => {
-    if (!hasUserSelectedRecorder && defaultRecorder) {
-      setRecorder(defaultRecorder);
-    }
-  }, [defaultRecorder, hasUserSelectedRecorder]);
 
   const [sys, setSys] = useState('');
   const [dia, setDia] = useState('');
@@ -111,6 +106,12 @@ export function QuickVitalsSection({
   const [isSaving, setIsSaving] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
   const [editingEntry, setEditingEntry] = useState<VitalsLogEntry | null>(null);
+
+  useEffect(() => {
+    if (!editingEntry && defaultRecorder) {
+      setRecorder(defaultRecorder);
+    }
+  }, [defaultRecorder, editingEntry]);
 
   const sysInputRef = useRef<HTMLInputElement>(null);
   const successTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -271,7 +272,8 @@ export function QuickVitalsSection({
   const resetAll = useCallback(() => {
     resetFormCore();
     voice.resetVoiceState();
-  }, [resetFormCore, voice]);
+    setRecorder(defaultRecorder || DEFAULT_RECORDER);
+  }, [resetFormCore, voice, defaultRecorder]);
 
   const handleStartEditLastEntry = useCallback(() => {
     if (!lastEntry) return;
@@ -285,7 +287,6 @@ export function QuickVitalsSection({
     setPeriod(lastEntry.period);
     if (lastEntry.recordedBy) {
       setRecorder(lastEntry.recordedBy);
-      setHasUserSelectedRecorder(true);
     }
     setTimeout(() => {
       sysInputRef.current?.focus();
@@ -324,7 +325,7 @@ export function QuickVitalsSection({
         familyList={familyList}
         onChangeRecorder={(val) => {
           setRecorder(val);
-          setHasUserSelectedRecorder(true);
+          onChangeRecorder?.(val);
         }}
         lastEntry={lastEntry}
         lastEntryEval={lastEntryEval}

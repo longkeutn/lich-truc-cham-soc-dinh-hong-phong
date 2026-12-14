@@ -16,6 +16,7 @@ import type {
 import {
   DEFAULT_HEALTH_PROFILE_ID,
   DEFAULT_RECORDER,
+  IS_YOUNG_FAMILY_MODE,
   buildResolvedHealthProfiles,
   compareVitalsDesc,
   computeAlertLevel,
@@ -35,6 +36,32 @@ import {
   mergeUpdatedProfileIntoRootInfo,
   stripNestedProfiles,
 } from './profileSyncUtils';
+
+const PREFERRED_RECORDER_STORAGE_KEY = 'care_selected_recorder';
+
+function readStoredRecorder(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const saved = localStorage.getItem(PREFERRED_RECORDER_STORAGE_KEY);
+    return saved && saved.trim() ? saved.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredRecorder(name: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const trimmed = name.trim();
+    if (trimmed) {
+      localStorage.setItem(PREFERRED_RECORDER_STORAGE_KEY, trimmed);
+    } else {
+      localStorage.removeItem(PREFERRED_RECORDER_STORAGE_KEY);
+    }
+  } catch {
+    // Bỏ qua lỗi lưu localStorage
+  }
+}
 
 interface UseHealthProfileManagerParams {
   patientInfo: PatientInfo;
@@ -80,6 +107,11 @@ export function useHealthProfileManager({
   showToast,
 }: UseHealthProfileManagerParams) {
   const [activeProfileId, setActiveProfileId] = useState<string>(DEFAULT_HEALTH_PROFILE_ID);
+  const [preferredRecorder, setPreferredRecorder] = useState<string | null>(null);
+
+  useEffect(() => {
+    setPreferredRecorder(readStoredRecorder());
+  }, []);
 
   useEffect(() => {
     try {
@@ -189,9 +221,10 @@ export function useHealthProfileManager({
     return Math.max(0, total - done);
   }, [activeRoutines, todayDailyLogs, todayStr]);
 
-  const recorderName = useMemo(() => {
+  const defaultRecorderName = useMemo(() => {
     if (members.length === 0) return DEFAULT_RECORDER;
-    if (!isFatherProfile) {
+    const isPediatric = activeProfile.profileType === 'pediatric';
+    if (!isPediatric && (!isFatherProfile || IS_YOUNG_FAMILY_MODE)) {
       const matchedSelf = members.find(
         (m) =>
           m.name.toLowerCase() === activeProfile.name.toLowerCase() ||
@@ -207,7 +240,23 @@ export function useHealthProfileManager({
         m.relation.toLowerCase().includes('mẹ')
     );
     return motherMember ? motherMember.name : members[0].name;
-  }, [members, isFatherProfile, activeProfile.name, activeProfile.relation]);
+  }, [members, isFatherProfile, activeProfile.name, activeProfile.relation, activeProfile.profileType]);
+
+  const recorderName = useMemo(() => {
+    if (preferredRecorder) {
+      if (members.length === 0 || members.some((m) => m.name === preferredRecorder)) {
+        return preferredRecorder;
+      }
+    }
+    return defaultRecorderName;
+  }, [preferredRecorder, members, defaultRecorderName]);
+
+  const handleChangeRecorder = useCallback((name: string) => {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    setPreferredRecorder(trimmed);
+    writeStoredRecorder(trimmed);
+  }, []);
 
   const persistSelectedProfileId = useCallback((profileId: string) => {
     setActiveProfileId(profileId);
@@ -518,7 +567,7 @@ export function useHealthProfileManager({
   return {
     activeProfileId, healthProfiles, activeProfile, isFatherProfile,
     profilePatientInfo, profileBpThresholds, profileAppointment,
-    patientDisplayName, recorderName, profileVitalsLog, profileCareRoutines,
+    patientDisplayName, recorderName, handleChangeRecorder, profileVitalsLog, profileCareRoutines,
     profileDailyLogs, profileReminders, profileLabResults, activeRoutines,
     todayDailyLogs, lastVitalsEntry, routinePendingTodayCount,
     handleSelectProfile, syncRootPatientInfo, handleSaveHealthProfile,
