@@ -2,13 +2,17 @@
 
 import React, { useId, useState } from 'react';
 import type { HealthProfileType } from '@/lib/types';
-import { isQuickNoteTagSelected, toggleQuickNoteTag } from '@/lib/config';
-import { getVitalsQuickNoteGroups } from '@/lib/vitalsQuickNoteGroups';
+import { isQuickNoteTagSelected, toggleQuickNoteTag, type VitalsQuickNoteTag } from '@/lib/config';
+import { getPriorityQuickNoteTags, getVitalsQuickNoteGroups, type QuickNoteMode } from '@/lib/vitalsQuickNoteGroups';
 
 interface VitalsSymptomSelectorProps {
   profileType: HealthProfileType;
-  note: string;
-  onChangeNote: React.Dispatch<React.SetStateAction<string>>;
+  profileId?: string;
+  mode?: QuickNoteMode;
+  note?: string;
+  onChangeNote?: React.Dispatch<React.SetStateAction<string>>;
+  selectedValues?: string[];
+  onToggleValue?: (value: string) => void;
 }
 
 const selectedStyles = {
@@ -19,18 +23,40 @@ const selectedStyles = {
 
 export function VitalsSymptomSelector({
   profileType,
-  note,
+  profileId,
+  mode = 'measurement',
+  note = '',
   onChangeNote,
+  selectedValues,
+  onToggleValue,
 }: VitalsSymptomSelectorProps) {
   const id = useId();
-  const [activeGroupId, setActiveGroupId] = useState('heart');
-  const groups = getVitalsQuickNoteGroups(profileType);
+  const [activeGroupId, setActiveGroupId] = useState('');
+  const [showMore, setShowMore] = useState(false);
+  const groups = getVitalsQuickNoteGroups(profileType, profileId, mode);
   const activeGroup = groups.find((group) => group.id === activeGroupId) ?? groups[0];
   const selectedTags = groups
     .flatMap((group) => group.tags)
-    .filter((tag) => isQuickNoteTagSelected(note, tag.value));
-  const activeTipTags = selectedTags.filter((tag) => tag.clinicalTip);
+    .filter((tag) => selectedValues ? selectedValues.includes(tag.value) : isQuickNoteTagSelected(note, tag.value));
+  const activeTipTags = mode === 'measurement' ? selectedTags.filter((tag) => tag.clinicalTip) : [];
+  const priorityTags = getPriorityQuickNoteTags(groups, profileType, profileId);
   const hasTabs = groups.length > 1;
+  const toggleTag = (tag: VitalsQuickNoteTag) => {
+    if (onToggleValue) onToggleValue(tag.value);
+    else onChangeNote?.((prev) => toggleQuickNoteTag(prev, tag.value));
+  };
+  const renderChip = (tag: VitalsQuickNoteTag) => {
+    const selected = selectedTags.includes(tag);
+    return (
+      <button key={tag.id} type="button" aria-pressed={selected} onClick={() => toggleTag(tag)}
+        className={`flex min-h-11 items-center gap-2 rounded-lg border px-2 py-1.5 text-left text-xs font-semibold text-slate-800 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-teal-700 sm:text-sm ${selected
+          ? selectedStyles[tag.tone] : 'border-slate-200 bg-white hover:border-teal-500'}`}>
+        <span aria-hidden="true" className={`flex size-4 shrink-0 items-center justify-center rounded border text-xs ${selected
+          ? 'border-teal-800 bg-teal-800 text-white' : 'border-slate-400 bg-white'}`}>{selected && '✓'}</span>
+        {tag.label}
+      </button>
+    );
+  };
 
   const handleTabKeys = (event: React.KeyboardEvent<HTMLDivElement>) => {
     const index = groups.indexOf(activeGroup);
@@ -60,13 +86,19 @@ export function VitalsSymptomSelector({
   return (
     <section aria-labelledby={`${id}-title`} className="rounded-2xl border border-slate-200 bg-slate-50 p-2.5 sm:p-3 space-y-2">
       <div className="flex items-center justify-between gap-2">
-        <h3 id={`${id}-title`} className="text-sm font-extrabold text-slate-800">Chọn nhanh khi đo</h3>
+        <h3 id={`${id}-title`} className="text-sm font-extrabold text-slate-800">{mode === 'measurement' ? 'Chọn nhanh khi đo' : 'Chọn triệu chứng và bối cảnh'}</h3>
         <span aria-live="polite" className="text-xs font-medium text-slate-600">
           {selectedTags.length ? `Đã chọn ${selectedTags.length}` : 'Có thể chọn nhiều'}
         </span>
       </div>
 
-      {hasTabs && (
+      {!showMore && <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">{priorityTags.map(renderChip)}</div>}
+      <button type="button" aria-expanded={showMore} onClick={() => setShowMore(!showMore)}
+        className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-teal-900 hover:border-teal-500">
+        {showMore ? 'Thu gọn' : 'Xem thêm'}
+      </button>
+
+      {showMore && hasTabs && (
         <div
           role="tablist"
           aria-label="Nhóm ghi chú"
@@ -98,7 +130,7 @@ export function VitalsSymptomSelector({
         </div>
       )}
 
-      {groups.map((group) => {
+      {showMore && groups.map((group) => {
         const active = group.id === activeGroup.id;
         return (
           <div
@@ -110,27 +142,7 @@ export function VitalsSymptomSelector({
           >
             {active && (
               <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
-                {group.tags.map((tag) => {
-                  const selected = selectedTags.includes(tag);
-                  return (
-                    <button
-                      key={tag.id}
-                      type="button"
-                      aria-pressed={selected}
-                      onClick={() => onChangeNote((prev) => toggleQuickNoteTag(prev, tag.value))}
-                      className={`flex min-h-11 items-center gap-2 rounded-lg border px-2 py-1.5 text-left text-xs font-semibold text-slate-800 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-teal-700 sm:text-sm ${selected
-                        ? selectedStyles[tag.tone]
-                        : 'border-slate-200 bg-white hover:border-teal-500'}`}
-                    >
-                      <span aria-hidden="true" className={`flex size-4 shrink-0 items-center justify-center rounded border text-xs leading-none ${selected
-                        ? 'border-teal-800 bg-teal-800 text-white'
-                        : 'border-slate-400 bg-white'}`}>
-                        {selected && '✓'}
-                      </span>
-                      {tag.label}
-                    </button>
-                  );
-                })}
+                {group.tags.map(renderChip)}
               </div>
             )}
           </div>
@@ -144,7 +156,7 @@ export function VitalsSymptomSelector({
               <button
                 type="button"
                 aria-label={`Bỏ chọn ${tag.label}`}
-                onClick={() => onChangeNote((prev) => toggleQuickNoteTag(prev, tag.value))}
+                onClick={() => toggleTag(tag)}
                 className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-teal-200 bg-white px-2 text-xs font-semibold text-teal-950 cursor-pointer hover:border-teal-600 focus-visible:outline-2 focus-visible:outline-teal-700"
               >
                 {tag.label}
@@ -155,7 +167,13 @@ export function VitalsSymptomSelector({
         </ul>
       )}
 
-      {activeGroup.id === 'device' && <OmronGuide />}
+      {showMore && activeGroup.id === 'device' && <OmronGuide />}
+
+      {selectedTags.some(tag => tag.id.startsWith('stroke_')) && (
+        <p role="alert" className="rounded-lg bg-rose-100 p-2.5 text-sm font-bold text-rose-950">
+          Nếu dấu hiệu mới xuất hiện đột ngột, gọi cấp cứu 115 ngay. Ghi lại giờ bắt đầu nếu biết.
+        </p>
+      )}
 
       {activeTipTags.length > 0 && (
         <details className="rounded-lg border border-slate-200 bg-white text-xs text-slate-700">

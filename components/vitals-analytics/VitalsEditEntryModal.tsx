@@ -24,6 +24,7 @@ interface VitalsEditEntryModalProps {
   bpThresholds: BpThresholds;
   patientName: string;
   profileType: HealthProfileType;
+  profileId?: string;
   members: FamilyMember[];
   defaultRecorder: string;
   onClose: () => void;
@@ -35,6 +36,7 @@ export function VitalsEditEntryModal({
   bpThresholds,
   patientName,
   profileType,
+  profileId,
   members,
   defaultRecorder,
   onClose,
@@ -259,7 +261,8 @@ export function VitalsEditEntryModal({
 
           <div className="space-y-2">
             <VitalsSymptomSelector
-              key={`${entry.id}-${profileType}`}
+              profileId={profileId}
+              key={`${entry.id}-${profileId ?? profileType}`}
               profileType={profileType}
               note={editNote}
               onChangeNote={setEditNote}

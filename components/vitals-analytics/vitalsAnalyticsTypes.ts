@@ -30,6 +30,8 @@ export interface VitalsChartViewProps {
   patientName?: string;
   patientDiagnosis?: string;
   profileType?: HealthProfileType;
+  profileId?: string;
+  healthStatusEntries?: import('@/lib/healthStatusJournal').HealthStatusEntry[];
   showToast?: (msg: string, type?: 'info' | 'success' | 'warn') => void;
   onDeleteVitals: (id: string) => Promise<void>;
   onSaveVitals: (entry: VitalsLogEntry) => Promise<void>;

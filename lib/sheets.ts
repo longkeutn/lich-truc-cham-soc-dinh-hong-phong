@@ -756,7 +756,7 @@ interface WebappResponse {
 }
 
 // Hàm gửi POST đồng bộ tới Google Apps Script với Timeout 20s an toàn
-async function sendToWebappWithTimeout(
+export async function sendToWebappWithTimeout(
   payload: Record<string, unknown>,
   timeoutMs: number = 20000
 ): Promise<{ success: boolean; data?: WebappResponse; error?: string }> {

@@ -36,6 +36,7 @@ export interface QuickVitalsFormProps {
   members?: FamilyMember[];
   todayStr?: string;
   profileType?: HealthProfileType;
+  profileId?: string;
   patientDisplayName?: string;
 }
 
@@ -84,6 +85,7 @@ export function QuickVitalsSection({
   members,
   todayStr: todayStrProp,
   profileType = 'post_stroke_cranioplasty',
+  profileId,
   patientDisplayName = 'Bố',
 }: QuickVitalsFormProps) {
   const thresholds = bpThresholds || DEFAULT_BP_THRESHOLDS;
@@ -395,8 +397,9 @@ export function QuickVitalsSection({
         />
 
       <VitalsSymptomSelector
-        key={profileType}
+        key={profileId ?? profileType}
         profileType={profileType}
+        profileId={profileId}
         note={note}
         onChangeNote={setNote}
       />

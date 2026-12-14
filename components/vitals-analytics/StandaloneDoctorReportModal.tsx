@@ -19,6 +19,7 @@ import { daysAgo, type DateRange } from './vitalsAnalyticsTypes';
 import { computeVitalsSummaryStats } from './vitalsStatsEngine';
 import { computeVitalsComplianceStats } from './vitalsComplianceEngine';
 import { DoctorSummaryExportModal } from './DoctorSummaryExportModal';
+import type { HealthStatusEntry } from '@/lib/healthStatusJournal';
 
 export interface StandaloneDoctorReportModalProps {
   isOpen: boolean;
@@ -28,6 +29,7 @@ export interface StandaloneDoctorReportModalProps {
   dailyLogs: DailyLog[];
   careRoutines: CareRoutine[];
   labResults?: LabResultEntry[];
+  healthStatusEntries?: HealthStatusEntry[];
   patientName: string;
   patientDiagnosis?: string;
   profileType: HealthProfileType;
@@ -42,6 +44,7 @@ export default function StandaloneDoctorReportModal({
   dailyLogs,
   careRoutines,
   labResults = [],
+  healthStatusEntries,
   patientName,
   patientDiagnosis,
   profileType,
@@ -96,6 +99,7 @@ export default function StandaloneDoctorReportModal({
 
   return (
     <DoctorSummaryExportModal
+      healthStatusEntries={healthStatusEntries}
       isOpen={isOpen}
       onClose={onClose}
       dateRange={dateRange}

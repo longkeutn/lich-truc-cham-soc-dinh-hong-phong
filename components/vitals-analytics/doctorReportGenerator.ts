@@ -34,6 +34,7 @@ export interface DoctorReportParams {
   filteredLog: VitalsLogEntry[];
   careRoutines: CareRoutine[];
   labResults?: LabResultEntry[];
+  statusLines?: string[];
   summaryStats: VitalsSummaryStats;
   complianceStats: VitalsComplianceStats;
 }
@@ -370,6 +371,10 @@ export function buildDoctorSummaryText(params: DoctorReportParams): string {
     if (triggers.gallbladderPainCount > 0) lines.push(`• Đau tức hạ sườn phải (Túi mật): ${triggers.gallbladderPainCount} lần`);
   }
 
+  if (params.statusLines?.length) {
+    lines.push('--------------------', 'TRẠNG THÁI CƠ THỂ TỰ GHI NHẬN:');
+    for (const line of params.statusLines) lines.push(`• ${line}`);
+  }
   const labSummary = summarizeLabsForDoctor(labResults);
   if (
     labSummary.polypSeries.length > 0 ||
@@ -694,6 +699,9 @@ export function openPrintDoctorReportWindow(
     </div>
   </div>
   ${lifestyleAndLabsHtml}
+  ${params.statusLines?.length
+    ? `<h3>Trạng thái cơ thể tự ghi nhận</h3><ul>${params.statusLines.map(line => `<li>${escapeHtml(line)}</li>`).join('')}</ul>`
+    : ''}
   <h3>${hasTriggersPrint || hasLabSummaryPrint ? 'IV' : 'III'}. Bảng nhật ký chi tiết các lần đo (${Math.min(periodEntries.length, 35)} lần đo gần nhất trong kỳ)</h3>
   <table>
     <thead><tr><th>Ngày &amp; Giờ</th><th>Buổi</th><th>Huyết áp (mmHg)</th><th>Mạch (l/p)</th><th>MAP / PP</th><th>Đánh giá &amp; Ghi chú triệu chứng</th></tr></thead>
